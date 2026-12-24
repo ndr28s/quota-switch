@@ -1,4 +1,4 @@
-# Quota Switch · 0.9.0 beta
+# Quota Switch · 0.10.0 beta
 
 Check Codex limits and choose a preferred login from the Hermes Desktop status bar.
 
@@ -10,10 +10,12 @@ Desktop notifications are off by default. Enable them in Settings and allow plug
 
 Choose **Set preferred** to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.
 
+When Desktop reports a busy session, the GPT chip shows Busy in red. Priority buttons disappear until Desktop is idle. You can still refresh limits. This is not a lock on remote jobs.
+
 Under **Settings → Test notification**, switch to another app within five seconds, or choose **Cancel test**. The test requests one silent notification through Hermes without enabling alerts or resetting low-quota warnings. “Test requested” is not proof of delivery. Check Hermes → Settings → Notifications → Plugin notifications and your OS permissions. Hermes can suppress or throttle notifications.
 
 ## Marketplace artwork · sample data only
 
-[Icon](assets/icon.svg) · [Limits](assets/limits.png) · [Verified priority](assets/priority.png) · [Settings](assets/settings.png)
+[Icon](assets/icon.svg) · [Limits](assets/limits.png) · [Busy](assets/busy.png) · [Verified priority](assets/priority.png) · [Settings](assets/settings.png)
 
 These English previews use the renderer in a simulated Desktop host, not a live account.

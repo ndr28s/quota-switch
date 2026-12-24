@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OLD = '3cf711f7e49bf7396d3f9184f50e24d8dee26963'
+OLD = '87a890ed289f8c45dd9636a50189413ec660d86d'
 FILES = ('plugin.yaml', '__init__.py', 'desktop/plugin.js')
 NAME = 'quota-switch'
 
@@ -27,7 +27,7 @@ def exercise(work):
     config = Path(cli('config', 'path')).resolve()
     if config != home / 'config.yaml':
         raise RuntimeError('Wrong Hermes home; refusing installation')
-    print('Verified:', config, flush=True)
+    print('Verified isolated home', flush=True)
     target = home / 'plugins' / NAME
     mirror = home / 'desktop-plugins' / NAME
     backup = work / 'backup'
@@ -64,18 +64,18 @@ def exercise(work):
 
     install(new)
     cli('plugins', 'enable', NAME)
-    verify(new, '0.9.0')
+    verify(new, '0.10.0')
     cli('plugins', 'disable', NAME)
     target.rename(work / 'fresh')
     install(old)
     cli('plugins', 'enable', NAME)
-    verify(old, '0.8.0')
+    verify(old, '0.9.0')
     target.rename(backup)
     install(new)
-    verify(new, '0.9.0')
+    verify(new, '0.10.0')
     target.rename(work / 'candidate')
     backup.rename(target)
-    verify(old, '0.8.0')
+    verify(old, '0.9.0')
     target.rename(backup)
     install(new)
     cli('plugins', 'disable', NAME)
@@ -85,7 +85,7 @@ def exercise(work):
     assert NAME not in cli('plugins', 'list', '--user', '--plain')
     install(new)
     cli('plugins', 'enable', NAME)
-    verify(new, '0.9.0')
+    verify(new, '0.10.0')
     print('PASS: collisions, install, upgrade, rollback, disable, remove, reinstall')
 
 

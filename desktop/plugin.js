@@ -208,7 +208,7 @@ function Switch({profile,connectionId,storage,os}) {
     ...rows.map(row=>h('label',{key:row.id,style:flex},h('span',{style:{overflowWrap:'anywhere'}},row.name),
       h('input',{style:field,maxLength:24,placeholder:tr('Local alias','표시 별명'),defaultValue:prefs.aliases[row.id]||'',onBlur:e=>update({aliases:{...prefs.aliases,[row.id]:e.target.value}}),onKeyDown:e=>{if(e.key==='Enter')e.currentTarget.blur()}}))))
   async function change(row) {
-    if(working||saving||q.isFetching||q.isError)return
+    if(working||busy(host.state.busyBySession.get())||saving||q.isFetching||q.isError)return
     save(true);setMessage('');setVerified(null)
     try {
       await prefer(rows,row,run)
@@ -224,7 +224,8 @@ function Switch({profile,connectionId,storage,os}) {
   const status=q.isError?tr('Account list unavailable','계정 조회 불가'):saving?tr('Verifying priority…','우선순위 확인 중…'):
     message|| (confirmed?tr('Verified preferred login: ','확인된 우선 계정: ')+title(rows[0]):'')
   return h(Popover,null,
-    h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Quota Switch',style:{display:'inline-flex',alignItems:'center',gap:4}},mark(15),bar)),
+    h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Quota Switch',style:{display:'inline-flex',alignItems:'center',gap:4}},mark(15),bar,
+      working&&h('span',{role:'status',style:{color:'var(--ui-error, light-dark(#dc2626, #ff8585))',fontWeight:600,whiteSpace:'nowrap'}},tr('Busy','작업 중')))),
     h(PopoverContent,{side:'top',sideOffset:8,align:'end',collisionPadding:6,style:{width:372,maxWidth:'94vw',boxSizing:'border-box',padding:16,fontSize:13,lineHeight:1.5,maxHeight:'min(82vh, var(--radix-popover-content-available-height, 82vh))',overflowY:'auto',overflowWrap:'anywhere',fontVariantNumeric:'tabular-nums'}},
       h('header',{style:{...flex,marginTop:0}},
         h('div',{style:{...flex,marginTop:0}},h('span',{style:{color:accent}},mark(26)),
@@ -233,13 +234,15 @@ function Switch({profile,connectionId,storage,os}) {
       !saving&&!limits?.byId&&renderLimits(limits),
       h('div',{role:'status',style:{marginTop:12}},
         status&&h('strong',{style:{display:'block',padding:'6px 8px',background:tint,borderRadius:6}},status),
-        h('div',{style:muted},tr('★ marks priority 0. The current session may use a different login.','★는 우선순위 0입니다. 현재 세션은 다른 계정을 사용할 수 있습니다.')),
-        working&&h('div',null,tr('Switching paused while a task is running.','작업 중 · 전환 잠김'))),
+        h('div',{style:muted},tr('★ Priority 0 · Session login unknown','★ 우선순위 0 · 세션 계정 미확인'))),
       ...rows.map(row=>h('article',{key:row.id,style:{...card,background:row.priority?'transparent':tint,borderColor:row.priority?'var(--ui-stroke-secondary)':accent}},
-        h('button',{type:'button',disabled:working||saving||q.isFetching||!canPrefer(rows,row),onClick:()=>change(row),
-          style:{...flex,width:'100%',marginTop:0,padding:0,color:'inherit',textAlign:'left'}},
+        h('div',{style:{...flex,marginTop:0}},
           h('strong',{style:{overflowWrap:'anywhere',minWidth:0}},title(row)),
-          h('span',{style:{flexShrink:0,color:accent,fontWeight:600,fontSize:12}},!row.priority?tr('★ Preferred','★ 우선 계정'):canPrefer(rows,row)?tr('Set preferred','우선 사용'):tr('Ambiguous ID','ID 확인 필요'))),
+          !row.priority?h('span',{style:{flexShrink:0,color:accent}},tr('★ Preferred','★ 우선 계정')):
+          !canPrefer(rows,row)?h('span',{style:muted},tr('Ambiguous ID','ID 확인 필요')):
+          !working&&h('button',{type:'button',disabled:saving||q.isFetching,onClick:()=>change(row),
+            'aria-label':tr('Set preferred: ','우선 사용: ')+title(row),
+            style:{flexShrink:0,color:accent,fontWeight:600,fontSize:12}},tr('Set preferred','우선 사용'))),
         limits?.byId&&renderLimits(limits.byId[row.id],true))),options))
 }
 function Chip({storage,os}){

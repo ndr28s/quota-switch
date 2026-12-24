@@ -1,4 +1,4 @@
-Quota Switch 0.9.0 | Windows beta | Hermes >=1.1.0 (tested CLI: 1.1.0)
+Quota Switch 0.10.0 | Windows beta | Hermes >=1.1.0 (tested CLI: 1.1.0)
 
 Before installing, updating or removing
 
@@ -36,7 +36,7 @@ Install the unified package
    Check that it contains plugin.yaml, __init__.py and desktop\plugin.js directly.
    Do not copy INSTALL.txt or install a second copy in desktop-plugins.
 2. For a new install run hermes plugins enable quota-switch. For an upgrade keep
-   the previous state. Run hermes plugins show quota-switch; expect v0.9.0,
+   the previous state. Run hermes plugins show quota-switch; expect v0.10.0,
    Source: user and the intended status. Stop and roll back on a mismatch.
 3. Restart the gateway only when idle. Reopen Desktop and check Hermes Market >
    Plugins > Installed. Opt in to Quota Switch if desired. Look for one GPT chip
@@ -62,9 +62,12 @@ undo priority changes or necessarily clear Desktop preferences or chat history.
 Use `/qsquota` or `/qsquota en` for English and `/qsquota ko` for Korean. Reset times in chat are UTC, not the Desktop time zone. Only the provider-selected account is queried; the public SDK does not identify the login. The command reads limits only, never switches logins, and does not return account labels or raw provider responses. Only use in a private Hermes chat. Shared messaging integrations are not supported. The result can be retained in chat history.
 
 A Desktop-only copy cannot add a chat command. Mobile requires a client that forwards custom slash commands to that gateway. Phone compatibility is not yet verified.
+
 ## Desktop controls
 
 Choose Set preferred to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.
+
+When Desktop reports a busy session, the GPT chip shows Busy in red. Priority buttons disappear until Desktop is idle. You can still refresh limits. This is not a lock on remote jobs.
 
 Under Settings → Test notification, switch to another app within five seconds, or choose Cancel test. The test requests one silent notification through Hermes without enabling alerts or resetting low-quota warnings. “Test requested” is not proof of delivery. Check Hermes → Settings → Notifications → Plugin notifications and your OS permissions. Hermes can suppress or throttle notifications.
 

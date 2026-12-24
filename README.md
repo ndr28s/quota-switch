@@ -1,4 +1,4 @@
-# Quota Switch · 0.9.0 beta
+# Quota Switch · 0.10.0 beta
 
 A Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it. Reset times use your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
@@ -18,6 +18,8 @@ Open GPT ▴ → Settings. Choose a preferred name or compact status, and set a 
 
 Choose **Set preferred** to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.
 
+When Desktop reports a busy session, the GPT chip shows Busy in red. Priority buttons disappear until Desktop is idle. You can still refresh limits. This is not a lock on remote jobs.
+
 Under **Settings → Test notification**, switch to another app within five seconds, or choose **Cancel test**. The test requests one silent notification through Hermes without enabling alerts or resetting low-quota warnings. “Test requested” is not proof of delivery. Check Hermes → Settings → Notifications → Plugin notifications and your OS permissions. Hermes can suppress or throttle notifications.
 
 ## Codex limits
@@ -31,7 +33,7 @@ Otherwise the popover calls `hermes usage --provider openai-codex --json` throug
 - `node --check desktop/plugin.js`
 - `node --test test.cjs` — fixtures only, no live writes
 - `hermes plugins validate . --require-sdk` and `hermes plugins manifest . --check` in an isolated home
-- `python qa/lifecycle.py` with Hermes CLI on PATH, Python 3.11+, Git history including `3cf711f` and `TMPDIR` set to a writable scratch directory. The test creates a new temporary home, verifies `hermes config path` before installation, refuses existing package or renderer destinations, and exercises fresh install, 0.8.0 → 0.9.0 upgrade, rollback, disable, removal and reinstall. It checks CLI inventory and file bytes, not a release ZIP, Electron mirror sync or a running gateway.
+- `python qa/lifecycle.py` with Hermes CLI on PATH, Python 3.11+, Git history including `87a890e` and `TMPDIR` set to a writable scratch directory. The test creates a new temporary home, verifies `hermes config path` before installation, refuses existing package or renderer destinations, and exercises fresh install, 0.9.0 → 0.10.0 upgrade, rollback, disable, removal and reinstall. It checks CLI inventory and file bytes, not a release ZIP, Electron mirror sync or a running gateway.
 - `python qa/test_chat.py` in a Hermes SDK environment
 
 ## Boundaries
@@ -57,6 +59,6 @@ Desktop notifications are off by default. Enable them in Settings and allow plug
 
 ## Marketplace artwork · sample data only
 
-[Icon](assets/icon.svg) · [Limits](assets/limits.png) · [Verified priority](assets/priority.png) · [Settings](assets/settings.png)
+[Icon](assets/icon.svg) · [Limits](assets/limits.png) · [Busy](assets/busy.png) · [Verified priority](assets/priority.png) · [Settings](assets/settings.png)
 
 These English previews use the renderer in a simulated Desktop host, not a live account. Regenerate with `node qa/browser.cjs --screenshots` after installing QA dependencies. The browser suite mocks notification requests, cancellation, priority verification and a write that leaves the order unchanged.

@@ -8,7 +8,10 @@ const owner={profile:window.market?'Studio':'test',connectionId:'demo'},useValue
 window.writes=[];window.lock=false
 let names=['Alpha','Beta']
 const host={state:{busyBySession:{get:()=>({test:window.lock})},focusedSessionOwner:{get:()=>owner}},
- profileRoutes:async()=>[{...owner,targetProfile:owner.profile}],requestProfile:async(_,method,{argv})=>{
+ profileRoutes:async()=>{
+   if(window.lockOnRoute && !--window.lockOnRoute){window.lock=true;window.paint()}
+   return [{...owner,targetProfile:owner.profile}]
+ },requestProfile:async(_,method,{argv})=>{
  const args=argv.slice(2)
  if(args[1]==='--help')return {code:0,output:window.batch?'--all-logins':'--provider'}
  if(args.includes('--all-logins'))return {code:0,output:JSON.stringify({provider:'openai-codex',accounts:[{id:'b00002',status:'unavailable',windows:[]},{id:'a00001',status:'ok',fetched_at:new Date().toISOString(),windows:[{label:'Weekly',scope:'account',used_percent:31}]}]})}
@@ -46,15 +49,30 @@ async function run(channel,width){
  assert.equal(await page.evaluate(()=>alerts.length),1);assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(alerts)),/Home|Alpha|Beta|18%|a00001/)
  await page.keyboard.press('Escape');await page.getByText(/GPT ★ Home/).click();await page.locator('summary').click();assert.equal(await alias.inputValue(),'Home');assert.equal(await language.inputValue(),'en')
  await page.locator('select').last().selectOption('0');assert.doesNotMatch(await bar.innerText(),/⚠/)
- const prefer=page.getByRole('button',{name:/Beta/});await page.evaluate(()=>{window.lock=true;window.paint()});await page.getByText(/Switching paused/).waitFor();assert(await prefer.isDisabled());assert.equal(await page.evaluate(()=>writes.length),0)
- await page.evaluate(()=>{window.lock=false;window.paint()});await prefer.click();await page.getByText(/GPT ★ Beta/).waitFor();assert.deepEqual(await page.evaluate(()=>writes),[['auth','priority','openai-codex','b00002','0']]);assert.deepEqual(errors,[])
+ const prefer=page.getByRole('button',{name:/Beta/})
+ const lock=value=>page.evaluate(v=>{window.lock=v;window.paint()},value)
+ await page.locator('summary').click()
+ for(const [lang,text] of [['ko','작업 중'],['en','Busy']]){
+  await page.locator('summary').click();await language.selectOption(lang);await page.locator('summary').click()
+  await lock(true)
+  const badge=bar.getByText(text,{exact:true});await badge.waitFor()
+  assert.equal(await badge.evaluate(el=>getComputedStyle(el).color),'rgb(220, 38, 38)')
+  assert.equal(await page.locator('article button').count(),0)
+  assert.equal(await page.locator('article').count(),2)
+  assert.equal(await page.evaluate(()=>writes.length),0)
+  await lock(false);await badge.waitFor({state:'detached'});await prefer.waitFor()
+ }
+ // Become busy after the inventory check, during write-route resolution.
+ await page.evaluate(()=>{window.lockOnRoute=2});await prefer.click()
+ await page.getByText(/Could not verify/).waitFor();assert.equal(await page.evaluate(()=>writes.length),0)
+ await lock(false);await prefer.click();await page.getByText(/GPT ★ Beta/).waitFor();assert.deepEqual(await page.evaluate(()=>writes),[['auth','priority','openai-codex','b00002','0']]);assert.deepEqual(errors,[])
  await page.getByText(/Verified preferred login: Beta/).waitFor()
- await page.getByText(/current session may use a different login/).waitFor()
+ await page.getByText(/Session login unknown/).waitFor()
  assert(await bar.locator('svg').count())
  await page.evaluate(()=>{window.noop=true});await page.getByRole('button',{name:/Home/}).click()
  await page.getByText(/Could not verify/).waitFor();assert.equal(await page.getByText(/Verified preferred/).count(),0)
  await page.evaluate(()=>{window.batch=true});await page.getByText('Refresh',{exact:true}).click()
- await page.getByText(/Weekly · 69%/).waitFor();assert.match(await page.getByRole('button',{name:/Home/}).evaluate(el=>el.parentElement.innerText),/69%/);assert.doesNotMatch(await bar.innerText(),/69%/);assert.deepEqual(errors,[])
+ await page.getByText(/Weekly · 69%/).waitFor();assert.match(await page.getByRole('button',{name:/Home/}).evaluate(el=>el.closest('article').innerText),/69%/);assert.doesNotMatch(await bar.innerText(),/69%/);assert.deepEqual(errors,[])
  const box=await page.getByRole('dialog').boundingBox();assert(box.x>=0&&box.x+box.width<=width+1,JSON.stringify(box));console.log(channel,width,'passed')
  }finally{await browser.close()}
 }
@@ -79,6 +97,10 @@ async function screenshots(){
    await page.mouse.move(0,0);await page.screenshot({path:'assets/'+name+'.png'})
   }
   await shot('limits','See what’s left and when it resets, right from the status bar.')
+  await page.evaluate(()=>{window.lock=true;window.paint()})
+  await page.getByText('Busy',{exact:true}).waitFor();assert.equal(await page.locator('article button').count(),0)
+  await shot('busy','While Desktop is busy, limits stay visible and switching is hidden.')
+  await page.evaluate(()=>{window.lock=false;window.paint()})
   await page.getByRole('button',{name:/Beta/}).click();await page.getByText(/Verified preferred login: Beta/).waitFor()
   await shot('priority','Choose a preferred login and verify the new order without leaving chat.')
   await page.setViewportSize({width:960,height:1040})
