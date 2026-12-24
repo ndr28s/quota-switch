@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@radix-ui/react-popover": "1.4.1",
+    "@tanstack/react-query": "5.108.9",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "name": "qs-ui",
+  "private": true
+}

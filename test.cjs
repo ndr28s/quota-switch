@@ -53,3 +53,10 @@ test('localized compact bar warns without connecting quota to the preferred logi
  const ui=c.Switch(owner),bar=JSON.stringify(ui.children[0]);assert(bar.includes('⚠')&&!bar.includes('Desk'));assert(JSON.stringify(ui).includes('Desk'));assert(JSON.stringify(ui).includes('Settings'));
  owner.storage.get=()=>({language:'ko',threshold:0});const normal=JSON.stringify(c.Switch(owner));assert(!normal.includes('⚠')&&normal.includes('설정'));
 });
+test('ambiguous CLI targets are disabled, duplicate aliases keep distinct labels',()=>{
+ const rows=c.accounts(raw.replace('a00001','123456'));
+ assert.equal(c.canPrefer(rows,rows[1]),false);
+ const aliases={a00000:'Work','123456':'Work'};
+ assert.notEqual(c.displayName(rows[0],rows,aliases),c.displayName(rows[1],rows,aliases));
+ assert.equal(c.displayName(rows[2],rows,aliases),'C');
+});

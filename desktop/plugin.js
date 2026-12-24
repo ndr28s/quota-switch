@@ -15,9 +15,19 @@ function accounts(output) {
 }
 
 const list=['auth','list','openai-codex']
+function canPrefer(rows,target){
+  return rows.includes(target) && target.priority>0 && !/^\d+$/.test(target.id) && !rows.some(x=>x.name===target.id)
+}
+function displayName(row,rows,aliases){
+  const label=aliases[row.id]||row.name
+  const collision=rows.some(other=>other!==row && (aliases[other.id]||other.name)===label)
+  if(!collision)return label
+  const position=rows.map(x=>x.id).sort().indexOf(row.id)+1
+  return `#${position} ${label}`+(row.name===label?'':` · ${row.name}`)
+}
 async function prefer(rows,target,run) {
   const current=accounts(await run(list))
-  if(JSON.stringify(current)!==JSON.stringify(rows) || !rows.includes(target) || !target.priority || /^\d+$/.test(target.id) || rows.some(x=>x.name===target.id)) throw Error('Refresh required')
+  if(JSON.stringify(current)!==JSON.stringify(rows) || !canPrefer(rows,target)) throw Error('Refresh required')
   await run(['auth','priority','openai-codex',target.id,'0'])
   if(accounts(await run(list))[0].id!==target.id) throw Error('Not verified')
 }
@@ -59,7 +69,7 @@ function Switch({profile,connectionId,storage}) {
   const store=settings(storage,connectionId,profile)
   const [prefs,setPrefs]=useState(store.load())
   const ko=prefs.language==='ko'||(prefs.language==='auto'&&navigator.language.startsWith('ko'))
-  const title=row=>prefs.aliases[row.id]||row.name
+  const title=row=>displayName(row,rows,prefs.aliases)
   const tr=(en,kr)=>ko?kr:en
   async function run(args) {
     const routes=(await host.profileRoutes()).filter(r=>r.connectionId===connectionId && r.profile===profile && r.targetProfile===profile)
@@ -116,7 +126,7 @@ function Switch({profile,connectionId,storage}) {
           h('p',null,usage.isError?tr('Limits unavailable','한도 조회 실패'):'…'),
         limits&&h('small',{style:{display:'block',marginTop:8}},tr('Checked ','조회 ')+date(limits.at))),
       h('p',null,tr('Preferred order, not live usage','실사용 계정이 아닌 우선순위입니다')),
-      ...rows.map(row=>h('button',{key:row.id,type:'button',disabled:working||saving||q.isFetching||!row.priority,onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},title(row)),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},row.priority?tr('Prefer','우선 사용'):'★'))),
+      ...rows.map(row=>h('button',{key:row.id,type:'button',disabled:working||saving||q.isFetching||!canPrefer(rows,row),onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},title(row)),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},!row.priority?'★':canPrefer(rows,row)?tr('Prefer','우선 사용'):tr('Ambiguous ID','ID 확인 필요')))),
       h('p',{role:'status'},q.isError?tr('Pool unavailable','계정 조회 불가'):working?tr('Busy · switching locked','작업 중 · 전환 잠김'):message),
       h('button',{type:'button',disabled:q.isFetching||usage.isFetching||saving,onClick:refresh},tr('Refresh','새로고침')),options))
 }

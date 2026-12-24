@@ -1,4 +1,4 @@
-# Quota Switch · 0.3.0 development
+# Quota Switch · 0.3.1 development
 
 A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. English/Korean follows the browser locale unless overridden. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
@@ -25,3 +25,13 @@ The focused connection/profile must resolve to exactly one matching route. Uses 
 ## Release gates
 
 Test in a disposable Desktop profile first, including non-default routes, no connection, account changes, lock states and rollback. Resolve numeric target ambiguity and locale compatibility. Investigate a supported per-login quota API; never duplicate a provider-wide reading across accounts. Mobile commands, live switching verification and publication remain out of scope for this build. No Marketplace submission yet.
+## Browser compatibility tests
+
+From the project root with Node 24, Chrome and Edge installed, run:
+
+```sh
+npm ci --prefix qa --ignore-scripts
+node qa/browser.cjs
+```
+
+The test bundles the actual renderer in memory against React, Radix Popover and React Query. A synthetic host supplies test accounts only. Chrome and Edge each run at 320 and 1024 px. The suite checks opening, warnings, language, alias persistence across reopening, work lock, a simulated priority change and horizontal fit. It does not exercise Electron or change a real account. Duplicate display labels are numbered locally. Numeric-only target IDs are disabled until the CLI offers unambiguous selection.
