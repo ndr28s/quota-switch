@@ -1,25 +1,67 @@
-Quota Switch 0.8.0 | Windows beta | Hermes 1.1.0 or later
+Quota Switch 0.9.0 | Windows beta | Hermes >=1.1.0 (tested CLI: 1.1.0)
 
-1. Extract the ZIP. On the computer running your Hermes gateway, quit Desktop.
-2. If upgrading from the Desktop-only ZIP, move the old desktop-plugins\quota-switch
-   directory outside the Hermes directory as a backup. Do not run both copies.
-3. Copy the entire quota-switch directory into %LOCALAPPDATA%\hermes\plugins
-   (or the active profile's HERMES_HOME\plugins). Back up any existing version first.
-   Check that plugins\quota-switch\plugin.yaml and __init__.py are present.
-4. From a terminal on the host run: hermes plugins enable quota-switch
-   Verify with: hermes plugins show quota-switch
-5. Restart your gateway when idle. Reopen Desktop and enable the Desktop component
-   in the installed plugins list if necessary. In the redesigned UI check System in Advanced mode.
-6. Use /qsquota or /qsquota ko in a private chat. A phone must use the same gateway
-   and support plugin commands. No phone installation is required. Do not share credentials.
-7. To remove: hermes plugins disable quota-switch, then quit Desktop and remove only
-   the installed quota-switch folder. Restart the gateway when idle. This does not undo priority changes.
+Before installing, updating or removing
+
+1. Work on the gateway computer. Verify the ZIP against the publisher's SHA-256
+   if supplied. Extract it to a new empty folder OUTSIDE Hermes. Never extract
+   directly over an installation. Wait for idle, then fully quit Desktop.
+2. Run hermes --version and hermes config path. HOME below means the directory
+   containing that config.yaml, NOT your Windows user directory. For a named
+   profile use hermes --profile NAME config path and the same --profile NAME
+   before every plugins command. Stop if the host or profile is not the intended one.
+3. Inspect BOTH HOME\plugins\quota-switch and HOME\desktop-plugins\quota-switch,
+   plus Desktop's app-level desktop-plugins\quota-switch if its home differs.
+   STOP for any personal, modified, linked or unknown copy, even if the version
+   matches. A private build can reuse this exact ID. Do not enable, disable,
+   merge, delete or replace it. Test instead in a separate disposable environment
+   with its own Desktop home; a different gateway profile alone may share the UI.
+   Leave other plugins and account files alone.
+
+Upgrade from a known distribution only
+
+Compare the installed backend AND renderer with the original trusted old ZIP
+(e.g. Get-FileHash in PowerShell on each corresponding file). If any code differs,
+there are unexpected files or the source is uncertain, stop. Record the previous
+version and enabled state. Move the entire verified old package outside all plugin
+folders as a backup, not to a renamed subfolder under plugins. Likewise move any
+verified legacy Desktop-only copy out of desktop-plugins. A .hermes-package.json
+marker indicates a managed Desktop mirror, not proof its code is unmodified.
+Check its plugin.js too; keep a separate backup of the verified mirror outside
+Hermes before replacing it. Never run both renderers. Preserve disabled states.
+
+Install the unified package
+
+1. Both destination names must now be vacant. Copy the extracted quota-switch
+   folder to HOME\plugins\quota-switch. Cancel on ANY merge or replace prompt.
+   Check that it contains plugin.yaml, __init__.py and desktop\plugin.js directly.
+   Do not copy INSTALL.txt or install a second copy in desktop-plugins.
+2. For a new install run hermes plugins enable quota-switch. For an upgrade keep
+   the previous state. Run hermes plugins show quota-switch; expect v0.9.0,
+   Source: user and the intended status. Stop and roll back on a mismatch.
+3. Restart the gateway only when idle. Reopen Desktop and check Hermes Market >
+   Plugins > Installed. Opt in to Quota Switch if desired. Look for one GPT chip
+   in the status bar (redesign: System in Advanced mode). No priority change is
+   needed for verification. An enabled plugin can request usage from OpenAI via
+   Hermes; a standard usage check may renew authorization.
+
+Remove or roll back
+
+Repeat the safety checks above. Turn off the verified Desktop component and quit
+Desktop. Run hermes plugins disable quota-switch and confirm disabled with
+hermes plugins show quota-switch. Move only the verified installed package out
+of HOME\plugins. Check hermes plugins list --user; quota-switch should be absent.
+For rollback, restore only the backed-up package to its original vacant location
+(or just the previous standalone renderer for a Desktop-only install). Restore
+its previous enabled state and check the version. Restart the gateway when idle,
+reopen Desktop and verify the expected chip count. If a stale renderer remains,
+check its origin before moving it; never delete an unknown copy. Removal does not
+undo priority changes or necessarily clear Desktop preferences or chat history.
 
 ## Private chat command (beta)
 
 Use `/qsquota` or `/qsquota en` for English and `/qsquota ko` for Korean. Reset times in chat are UTC, not the Desktop time zone. Only the provider-selected account is queried; the public SDK does not identify the login. The command reads limits only, never switches logins, and does not return account labels or raw provider responses. Only use in a private Hermes chat. Shared messaging integrations are not supported. The result can be retained in chat history.
 
-Install the **full plugin on the gateway host** as described in INSTALL.txt. A Desktop-only copy cannot add a chat command. Mobile requires a client that forwards custom slash commands to that gateway. Phone compatibility is not yet verified.
+A Desktop-only copy cannot add a chat command. Mobile requires a client that forwards custom slash commands to that gateway. Phone compatibility is not yet verified.
 ## Desktop controls
 
 Choose Set preferred to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.

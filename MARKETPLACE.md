@@ -1,4 +1,4 @@
-# Quota Switch · 0.8.0 beta
+# Quota Switch · 0.9.0 beta
 
 Check Codex limits and choose a preferred login from the Hermes Desktop status bar.
 
