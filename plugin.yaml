@@ -1,3 +1,4 @@
 name: quota-switch
 version: 0.4.0
-description: Check Codex limits and choose a preferred OpenAI Codex login from the Desktop status bar.
+requires_hermes: ">=1.1.0"
+description: Check Codex limits and choose a preferred login from the Hermes Desktop status bar.
