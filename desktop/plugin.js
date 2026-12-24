@@ -47,6 +47,22 @@ function quota(output) {
   if(!windows.length) throw Error('No limits')
   return {at:data.fetched_at,windows}
 }
+async function readLimits(run){
+  const args=['usage','--provider','openai-codex','--json']
+  const help=await run(['usage','--help']).catch(()=> '')
+  if(!/(?:^|\s)--all-logins(?:\s|$)/m.test(help))return quota(await run(args))
+  const data=JSON.parse(await run([...args,'--all-logins']))
+  if(data.provider!=='openai-codex'||!Array.isArray(data.accounts))throw Error('Unsupported usage response')
+  const byId={}
+  for(const row of data.accounts){
+    if(typeof row.id!=='string'||!/^[a-f0-9]{6}$/.test(row.id)||Object.hasOwn(byId,row.id))throw Error('Invalid login reference')
+    byId[row.id]=null
+    if(row.status!=='ok'||!Array.isArray(row.windows))continue
+    try{byId[row.id]=quota(JSON.stringify({provider:data.provider,fetched_at:row.fetched_at,windows:row.windows.filter(w=>w?.scope==='account')}))}
+    catch { /* A malformed login must not hide a healthy sibling. */ }
+  }
+  return {byId}
+}
 function busy(state) {
   return (state instanceof Map ? [...state.values()] : Object.values(state||{})).some(Boolean)
 }
@@ -81,14 +97,25 @@ function Switch({profile,connectionId,storage}) {
   }
   const q=useQuery({queryKey:['quota-switch',connectionId,profile],queryFn:async()=>accounts(await run(list)),retry:false,refetchInterval:300000})
   const usage=useQuery({queryKey:['quota-switch','usage',connectionId,profile],
-    queryFn:async()=>quota(await run(['usage','--provider','openai-codex','--json'])),
+    queryFn:()=>readLimits(run),
     retry:false,refetchInterval:300000,staleTime:120000})
   const limits=usage.isError||saving?null:usage.data
   const date=s=>new Date(s).toLocaleString(ko?'ko-KR':'en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
   const refresh=()=>Promise.all([q.refetch(),usage.refetch()])
   const rows=q.isError?[]:q.data||[]
-  const low=prefs.threshold>0&&limits?.windows.some(w=>w.left<=prefs.threshold)
-  const bar=(low?'⚠ ':'')+'GPT'+(prefs.format==='compact'?'':' ★ '+(rows.length?title(rows[0]).slice(0,16):q.isError?'—':'…'))+' ▴'
+  function renderLimits(limits,identified=false){
+    return h('section',{style:{margin:'12px 0',padding:'10px 0',borderBlock:'1px solid var(--ui-stroke-secondary)'}},
+        !identified&&h('strong',null,tr('Codex limits · login unknown','Codex 잔여량 · 계정 미확인')),
+        limits ? limits.windows.map(w=>h('div',{key:w.label,style:{marginTop:8}},
+          h('div',null,(w.label==='Weekly'?tr('Weekly','주간'):tr('5 hours','5시간'))+' · '+(prefs.threshold&&w.left<=prefs.threshold?'⚠ ':'')+w.left+'%'),
+          h('progress',{max:100,value:w.left,style:{width:'100%',accentColor:'var(--ui-accent)'}}),
+          w.reset&&h('small',null,tr('Resets ','초기화 ')+date(w.reset)))):
+          h('p',null,identified||usage.isError?tr('Limits unavailable','한도 조회 실패'):'…'),
+        limits&&h('small',{style:{display:'block',marginTop:8}},tr('Checked ','조회 ')+date(limits.at)))
+  }
+  const low=prefs.threshold>0&&(limits?.byId?rows.map(row=>limits.byId[row.id]):[limits]).some(d=>d?.windows.some(w=>w.left<=prefs.threshold))
+  const weekly=limits?.byId?.[rows[0]?.id]?.windows.find(w=>w.label==='Weekly')
+  const bar=(low?'⚠ ':'')+'GPT'+(prefs.format==='compact'?'':' ★ '+(rows.length?title(rows[0]).slice(0,16):q.isError?'—':'…')+(weekly?' '+weekly.left+'%':''))+' ▴'
   const flex={display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:9}
   const field={maxWidth:145,border:'1px solid var(--ui-stroke-secondary)',borderRadius:6,padding:'4px 7px',color:'inherit',background:'var(--ui-bg-primary)',colorScheme:'light dark'}
   function update(changes){
@@ -117,16 +144,9 @@ function Switch({profile,connectionId,storage}) {
     h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Quota Switch'},bar)),
     h(PopoverContent,{side:'top',style:{width:320,maxWidth:'94vw',padding:16,fontSize:13,lineHeight:1.5,maxHeight:'65vh',overflowY:'auto'}},
       h('strong',null,'Quota Switch · '+profile),
-      h('section',{style:{margin:'12px 0',padding:'10px 0',borderBlock:'1px solid var(--ui-stroke-secondary)'}},
-        h('strong',null,tr('Codex limits · login unknown','Codex 잔여량 · 계정 미확인')),
-        limits ? limits.windows.map(w=>h('div',{key:w.label,style:{marginTop:8}},
-          h('div',null,(w.label==='Weekly'?tr('Weekly','주간'):tr('5 hours','5시간'))+' · '+(prefs.threshold&&w.left<=prefs.threshold?'⚠ ':'')+w.left+'%'),
-          h('progress',{max:100,value:w.left,style:{width:'100%',accentColor:'var(--ui-accent)'}}),
-          w.reset&&h('small',null,tr('Resets ','초기화 ')+date(w.reset)))):
-          h('p',null,usage.isError?tr('Limits unavailable','한도 조회 실패'):'…'),
-        limits&&h('small',{style:{display:'block',marginTop:8}},tr('Checked ','조회 ')+date(limits.at))),
+      !limits?.byId&&renderLimits(limits),
       h('p',null,tr('Preferred order, not live usage','실사용 계정이 아닌 우선순위입니다')),
-      ...rows.map(row=>h('button',{key:row.id,type:'button',disabled:working||saving||q.isFetching||!canPrefer(rows,row),onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},title(row)),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},!row.priority?'★':canPrefer(rows,row)?tr('Prefer','우선 사용'):tr('Ambiguous ID','ID 확인 필요')))),
+      ...rows.map(row=>h('article',{key:row.id},h('button',{type:'button',disabled:working||saving||q.isFetching||!canPrefer(rows,row),onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},title(row)),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},!row.priority?'★':canPrefer(rows,row)?tr('Prefer','우선 사용'):tr('Ambiguous ID','ID 확인 필요'))),limits?.byId&&renderLimits(limits.byId[row.id],true))),
       h('p',{role:'status'},q.isError?tr('Pool unavailable','계정 조회 불가'):working?tr('Busy · switching locked','작업 중 · 전환 잠김'):message),
       h('button',{type:'button',disabled:q.isFetching||usage.isFetching||saving,onClick:refresh},tr('Refresh','새로고침')),options))
 }

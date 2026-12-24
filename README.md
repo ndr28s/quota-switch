@@ -1,4 +1,4 @@
-# Quota Switch · 0.3.1 development
+# Quota Switch · 0.4.0 development
 
 A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. English/Korean follows the browser locale unless overridden. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
@@ -10,7 +10,9 @@ Open GPT ▴ → Settings. Choose automatic, English or Korean UI, preferred nam
 
 ## Codex limits
 
-The popover calls `hermes usage --provider openai-codex --json` through the focused profile route. Hermes resolves one login and may refresh its authorization. The plugin does not receive tokens. Weekly and Session limits are displayed separately from the priority list, with local reset times. The account is unidentified; these are neither combined limits nor necessarily priority zero. React Query requests a five-minute refresh while visible. Refresh retries both queries. A failed usage query hides stale percentages without hiding the account list.
+If `hermes usage --help` advertises the proposed `--all-logins` flag, the popover requests batch JSON, joins on the exact pool entry ID, and shows account-scoped windows only. Missing or unavailable rows never inherit a sibling’s quota. The preferred weekly percentage is shown only when matched. This capability is experimental and not present in stock 1.1.0.
+
+Otherwise the popover calls `hermes usage --provider openai-codex --json` through the focused profile route. Hermes resolves one login and may refresh its authorization. The plugin does not receive tokens. Weekly and Session limits are displayed separately from the priority list, with local reset times. The account is unidentified; these are neither combined limits nor necessarily priority zero. React Query requests a five-minute refresh while visible. Refresh retries both queries. A failed usage query hides stale percentages without hiding the account list.
 
 ## Local verification (Hermes 1.1.0)
 

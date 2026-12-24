@@ -10,6 +10,8 @@ let names=['Alpha','Beta']
 const host={state:{busyBySession:{get:()=>({test:window.lock})},focusedSessionOwner:{get:()=>owner}},
  profileRoutes:async()=>[{...owner,targetProfile:'test'}],requestProfile:async(_,method,{argv})=>{
  const args=argv.slice(2)
+ if(args[1]==='--help')return {code:0,output:window.batch?'--all-logins':'--provider'}
+ if(args.includes('--all-logins'))return {code:0,output:JSON.stringify({provider:'openai-codex',accounts:[{id:'b00002',status:'unavailable',windows:[]},{id:'a00001',status:'ok',fetched_at:new Date().toISOString(),windows:[{label:'Weekly',scope:'account',used_percent:31}]}]})}
  if(args[0]==='usage')return {code:0,output:JSON.stringify({provider:'openai-codex',fetched_at:new Date().toISOString(),windows:[{label:'Weekly',used_percent:82}]})}
  if(args[1]==='priority'){window.writes.push(args);names.reverse();return {code:0,output:''}}
  return {code:0,output:'openai-codex (2 credentials):\\n'+names.map((n,i)=>'  #'+(i+1)+'  '+n+'  oauth id='+(n==='Alpha'?'a00001':'b00002')+' priority='+i+' manual').join('\\n')}
@@ -34,6 +36,8 @@ async function run(channel,width){
  await page.locator('select').last().selectOption('0');assert.doesNotMatch(await bar.innerText(),/⚠/)
  const prefer=page.getByRole('button',{name:/Beta/});await page.evaluate(()=>{window.lock=true;window.paint()});await page.getByText(/작업 중/).waitFor();assert(await prefer.isDisabled());assert.equal(await page.evaluate(()=>writes.length),0)
  await page.evaluate(()=>{window.lock=false;window.paint()});await prefer.click();await page.getByText(/GPT ★ Beta/).waitFor();assert.deepEqual(await page.evaluate(()=>writes),[['auth','priority','openai-codex','b00002','0']]);assert.deepEqual(errors,[])
+ await page.evaluate(()=>{window.batch=true});await page.getByText('새로고침',{exact:true}).click()
+ await page.getByText(/주간 · 69%/).waitFor();assert.match(await page.getByRole('button',{name:/Home/}).evaluate(el=>el.parentElement.innerText),/69%/);assert.doesNotMatch(await bar.innerText(),/69%/);assert.deepEqual(errors,[])
  const box=await page.getByRole('dialog').boundingBox();assert(box.x>=0&&box.x+box.width<=width+1,JSON.stringify(box));console.log(channel,width,'passed')
  }finally{await browser.close()}
 }

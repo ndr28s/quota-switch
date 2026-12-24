@@ -36,7 +36,7 @@ test('popover separates usage from logins; failure hides stale percentages',asyn
  let failed=false;
  c.useQuery=opts=>{queries.push(opts);return opts.queryKey.includes('usage')?{data:c.quota(JSON.stringify(sample)),isError:failed}:{data:c.accounts(raw)}};
  const view=()=>JSON.stringify(c.Switch(owner));const ok=view();assert(ok.includes('35%')&&ok.includes('계정 미확인')&&ok.includes('Blue sky'));
- await queries.find(x=>x.queryKey.includes('usage')).queryFn();assert.deepEqual(calls,['--profile test usage --provider openai-codex --json']);
+ await queries.find(x=>x.queryKey.includes('usage')).queryFn();assert.deepEqual(calls,['--profile test usage --help','--profile test usage --provider openai-codex --json']);
  failed=true;const error=view();assert(!error.includes('35%')&&error.includes('Blue sky'));
 });
 test('preferences isolate profile and connection, clean aliases and whitelist settings',()=>{
@@ -59,4 +59,11 @@ test('ambiguous CLI targets are disabled, duplicate aliases keep distinct labels
  const aliases={a00000:'Work','123456':'Work'};
  assert.notEqual(c.displayName(rows[0],rows,aliases),c.displayName(rows[1],rows,aliases));
  assert.equal(c.displayName(rows[2],rows,aliases),'C');
+});
+test('batch capability, reversed IDs, scoped windows and partial outage',async()=>{
+ const good={id:'a00001',status:'ok',fetched_at:sample.fetched_at,windows:[{...sample.windows[0],scope:'account'},{...sample.windows[1],scope:'model'}]};
+ const other={id:'a00000',status:'unavailable',windows:[]};
+ const run=async a=>a.includes('--help')?'  --all-logins  List accounts':JSON.stringify({provider:'openai-codex',accounts:[good,other]});
+ const result=await c.readLimits(run);assert.equal(result.byId.a00001.windows.length,1);assert.equal(result.byId.a00001.windows[0].left,35);assert.equal(result.byId.a00000,null);
+ await assert.rejects(c.readLimits(async a=>a.includes('--help')?'--all-logins':JSON.stringify({provider:'openai-codex',accounts:[good,good]})));
 });
