@@ -49,6 +49,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import secrets
 import threading
 import time
 
@@ -56,7 +57,7 @@ _lock = threading.Lock()
 _pending = {}
 
 
-def _cli(home, *args):
+def _cli(home, *args, deadline=None):
     # Resolve only the gateway's packaged CLI or a trusted PATH executable.
     import hermes_sdk
     bundled = Path(hermes_sdk.__file__).resolve().parents[2] / 'bin' / 'hermes.exe'
@@ -72,6 +73,8 @@ def _cli(home, *args):
                               creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).stdout.strip()
     if Path(invoke(['config','path'])).resolve() != home/'config.yaml':
         raise ValueError
+    if args[:2] == ('auth','priority') and (deadline is None or time.monotonic() >= deadline):
+        raise TimeoutError
     return invoke(args)
 
 
@@ -91,7 +94,7 @@ def _inventory(home):
     return tuple(sorted(rows,key=lambda r:r[0].casefold()))
 
 
-@plugin.command('qsswitch', 'List Codex logins or confirm a preferred login.', args_hint='[number [confirm]]')
+@plugin.command('qsswitch', 'List Codex logins or confirm a preferred login.', args_hint='[number [confirm CODE]]')
 def switch(ctx, raw_args):
     origin = getattr(getattr(ctx,'session',None),'origin',None)
     sid = getattr(ctx,'session_id',None) or getattr(ctx,'session_key',None)
@@ -99,18 +102,21 @@ def switch(ctx, raw_args):
             or getattr(origin,'chat_type',None) not in (None,'','dm','private','direct')):
         return 'Use a private Hermes client with an active session.'
     args = raw_args.strip().split()
-    if args and (not re.fullmatch('[1-9][0-9]{0,3}',args[0]) or args[1:] not in ([],['confirm'])):
-        return 'Usage: /qsswitch [number [confirm]]'
+    if args and (not re.fullmatch('[1-9][0-9]{0,3}',args[0]) or not (len(args)==1 or (len(args)==3 and args[1]=='confirm' and re.fullmatch('[a-f0-9]{12}',args[2])))):
+        if args[1:]==['confirm']:
+            return 'Not confirmed. Copy the full confirmation line.'
+        return 'Usage: /qsswitch [number [confirm CODE]]'
     if not _lock.acquire(False):
         return 'Busy. Try again later.'
     try:
         home = Path(ctx.services.profile_home).resolve(strict=True)
-        key = (home,ctx.platform,sid,getattr(ctx,'session_key',None),getattr(origin,'user_id',None))
+        key = (home,ctx.platform,sid,getattr(ctx,'session_key',None),getattr(origin,'user_id',None),
+               getattr(origin,'chat_id',None),getattr(origin,'thread_id',None))
         prior = _pending.pop(key,None)
         for k in list(_pending):
             if _pending[k][0] <= time.monotonic():
                 del _pending[k]
-        if len(args)==2 and (not prior or prior[1]!=args[0] or prior[0]<=time.monotonic()):
+        if len(args)==3 and (not prior or not secrets.compare_digest(prior[3],args[2]) or prior[1]!=args[0] or prior[0]<=time.monotonic()):
             return 'Not confirmed. Start again with /qsswitch.'
         rows = _inventory(home)
         if not args:
@@ -123,11 +129,12 @@ def switch(ctx, raw_args):
         if rank==0:
             return 'Already preferred. Active chats may differ.'
         if len(args)==1:
-            _pending[key] = (time.monotonic()+90,args[0],rows)
-            return f'Prefer {label} for this profile? Active chats may differ. Confirm within 90 seconds:\n/qsswitch {args[0]} confirm'
+            code = secrets.token_hex(6)
+            _pending[key] = (time.monotonic()+90,args[0],rows,code)
+            return f'Prefer {label} for this profile? Active chats may differ. Confirm within 90 seconds:\n/qsswitch {args[0]} confirm {code}'
         if prior[2]!=rows or prior[0]<=time.monotonic():
             return 'Order changed or request expired. Start again with /qsswitch.'
-        _cli(home,'auth','priority','openai-codex',target,'0')
+        _cli(home,'auth','priority','openai-codex',target,'0',deadline=prior[0])
         after = _inventory(home)
         if [(n,i) for n,i,_ in rows]!=[(n,i) for n,i,_ in after] or (label,target,0) not in after:
             raise ValueError

@@ -58,7 +58,7 @@ class SwitchTest(unittest.TestCase):
                       session=NS(origin=None), services=NS(profile_home=Path.cwd()))
         self.rows = [('Alpha','abcde1'),('Beta','abcde2')]
         self.writes = []
-        def cli(home,*args):
+        def cli(home,*args,deadline=None):
             if args[1] == 'priority':
                 self.writes.append(args)
                 self.rows.reverse()
@@ -68,7 +68,12 @@ class SwitchTest(unittest.TestCase):
         self.switch.__globals__['_cli'] = Mock(side_effect=cli)
 
     def ask(self, args):
-        return self.switch(self.ctx,args)
+        if args.endswith(' confirm'):
+            args += ' ' + getattr(self,'code','000000000000')
+        out = self.switch(self.ctx,args)
+        if 'Confirm within' in out:
+            self.code=out.split()[-1]
+        return out
 
     def test_verified_once(self):
         self.assertIn('2. Beta',self.ask(''))
