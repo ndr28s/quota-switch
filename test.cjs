@@ -1,5 +1,5 @@
 const {test}=require('node:test'), assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const c={}; vm.createContext(c);
+const c={useEffect:()=>{}}; vm.createContext(c);
 const file='desktop/plugin.js';
 if(fs.existsSync(file))vm.runInContext(fs.readFileSync(file,'utf8').replace(/^import .*$/gm,'').replace('export default','globalThis.plugin='),c);
 const pool=(names)=>`openai-codex (${names.length} credentials):\n`+names.map((name,i)=>`  #${i+1}  ${name}  oauth   id=a0000${i} priority=${i} manual`).join('\n');
@@ -74,3 +74,21 @@ test('Auto selects Korean only for Korean locales and otherwise defaults to Engl
    assert(view.includes(locale.startsWith('ko')?'설정':'Settings'),locale);
  }
 });
+test('alerts default off, isolate profiles and latch through unavailable data',()=>{
+ const map=new Map(),store={get:(k,d)=>map.get(k)??d,set:(k,v)=>map.set(k,v)}
+ const a=c.settings(store,'a','one');assert.equal(a.load().alerts,false)
+ a.save({alerts:true});assert.equal(a.load().alerts,true)
+ assert.equal(c.settings(store,'b','one').load().alerts,false)
+ const go=(state,profile='one')=>c.claimAlert(store,'a',profile,state)
+ assert.equal(go(true),true);assert.equal(go(null),false);assert.equal(go(true),false)
+ assert.equal(go(true,'two'),true);assert.equal(go(false),false);assert.equal(go(true),true)
+})
+test('stale, partial and expired readings cannot reset a warning',()=>{
+ const now=Date.now(), data=left=>({at:new Date(now).toISOString(),windows:[{left}]})
+ const read=d=>c.alertState(d,[{id:'a'},{id:'b'}],20,now)
+ assert.equal(read(data(20)),true);assert.equal(read(data(21)),false)
+ assert.equal(read({byId:{a:data(25),b:null}}),null)
+ assert.equal(read({byId:{a:data(2),b:null}}),true)
+ assert.equal(read({...data(1),at:new Date(now-900000).toISOString()}),null)
+ assert.equal(read({...data(1),windows:[{left:1,reset:new Date(now-1000).toISOString()}]}),null)
+})

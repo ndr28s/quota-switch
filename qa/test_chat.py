@@ -40,6 +40,9 @@ class QuotaTest(unittest.TestCase):
         self.models.account_usage.side_effect = RuntimeError('private')
         self.assertEqual(self.ask(), 'Codex limits unavailable.')
 
+    def test_local_session_from_phone(self):
+        self.assertIn('주간: 35%', self.ask('ko', 'local'))
+
     def test_locale(self):
         self.assertIn('주간: 35%', self.ask('ko', 'webapp'))
 

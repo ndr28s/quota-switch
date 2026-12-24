@@ -18,7 +18,7 @@ const host={state:{busyBySession:{get:()=>({test:window.lock})},focusedSessionOw
  }}
 ${fs.readFileSync('desktop/plugin.js','utf8').replace(/^import .*plugin-sdk.*$/m,'').replace('export default','const plugin=')}
 const store=new Map(),root=createRoot(document.querySelector('main')),client=new QueryClient()
-plugin.register({storage:{get:(k,d)=>store.get(k)??d,set:(k,v)=>store.set(k,v)},register:item=>{
+window.alerts=[];plugin.register({os:{notify:async x=>{window.alerts.push(x);return true}},storage:{get:(k,d)=>store.get(k)??d,set:(k,v)=>store.set(k,v)},register:item=>{
  window.paint=()=>root.render(h(QueryClientProvider,{client},item.render()));window.paint()
 }})`
 const bundle=build({stdin:{contents:entry,resolveDir:process.cwd()},nodePaths:require.resolve.paths('react'),bundle:true,write:false}).outputFiles[0].text
@@ -30,10 +30,14 @@ async function run(channel,width){
  await page.setContent('<style>*{box-sizing:border-box}main{position:fixed;bottom:2px;right:5px}</style><main></main>');await page.addScriptTag({content:bundle})
  const bar=page.locator('button[aria-haspopup=dialog]');await page.getByText(/GPT ★ Alpha/).click();await page.getByText(width===320?/주간 · .*18%/:/Weekly · .*18%/).waitFor()
  assert.match(await bar.innerText(),/⚠/)
- await page.locator('summary').click();const alias=page.locator('input').first();await alias.fill('Home');await alias.press('Enter')
+ await page.locator('summary').click();const alias=page.getByRole('textbox').first();await alias.fill('Home');await alias.press('Enter')
  const language=page.locator('select').first();assert.equal(await language.inputValue(),'auto')
  await language.selectOption('ko');await page.getByText('설정',{exact:true}).waitFor()
  await language.selectOption('en');await page.getByText('Settings',{exact:true}).waitFor()
+ assert.equal(await page.evaluate(()=>alerts.length),0)
+ await page.getByRole('checkbox').check();await page.waitForFunction(()=>alerts.length===1)
+ await page.getByText('Refresh',{exact:true}).click();await page.waitForFunction(()=>!document.querySelector('input[type=checkbox]').disabled)
+ assert.equal(await page.evaluate(()=>alerts.length),1);assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(alerts)),/Home|Alpha|Beta|18%|a00001/)
  await page.keyboard.press('Escape');await page.getByText(/GPT ★ Home/).click();await page.locator('summary').click();assert.equal(await alias.inputValue(),'Home');assert.equal(await language.inputValue(),'en')
  await page.locator('select').last().selectOption('0');assert.doesNotMatch(await bar.innerText(),/⚠/)
  const prefer=page.getByRole('button',{name:/Beta/});await page.evaluate(()=>{window.lock=true;window.paint()});await page.getByText(/Switching paused/).waitFor();assert(await prefer.isDisabled());assert.equal(await page.evaluate(()=>writes.length),0)

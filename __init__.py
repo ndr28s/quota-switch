@@ -8,7 +8,7 @@ plugin = Plugin()
 
 @plugin.command('qsquota', 'Check Codex limits without switching logins.', args_hint='[en|ko]')
 def quota(ctx, raw_args):
-    if ctx.platform not in {'cli', 'tui', 'desktop', 'webapp', 'mobile'}:
+    if ctx.platform not in {'cli', 'tui', 'desktop', 'webapp', 'mobile', 'local'}:
         return 'Use a private Hermes client to check account limits.'
     language = raw_args.strip().lower()
     if language not in {'', 'en', 'ko'}:

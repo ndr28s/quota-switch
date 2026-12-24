@@ -1,5 +1,5 @@
 import {host,useQuery,useValue,Popover,PopoverTrigger,PopoverContent} from '@hermes/plugin-sdk'
-import {createElement as h,useState} from 'react'
+import {createElement as h,useState,useEffect} from 'react'
 
 function accounts(output) {
   const lines=output.trim().split(/\r?\n/)
@@ -66,6 +66,29 @@ async function readLimits(run){
 function busy(state) {
   return (state instanceof Map ? [...state.values()] : Object.values(state||{})).some(Boolean)
 }
+// null means unknown: do not clear a previous warning on a failed refresh.
+function alertState(limits,rows,threshold,now){
+  const readings=limits?.byId?rows.map(row=>limits.byId[row.id]):[limits]
+  let complete=readings.length>0
+  for(const data of readings){
+    const age=now-Date.parse(data?.at)
+    if(!data?.windows?.length||!Number.isFinite(age)||age< -60000||age>600000){complete=false;continue}
+    for(const w of data.windows){
+      if(w.reset&&Date.parse(w.reset)<=now){complete=false;continue}
+      if(w.left<=threshold)return true
+    }
+  }
+  return complete?false:null
+}
+function claimAlert(storage,connection,profile,state){
+  if(state==null)return false
+  const key=JSON.stringify(['alert-v1',connection,profile])
+  try{
+    if(storage.get(key,false)===state)return false
+    storage.set(key,state)
+    return state
+  }catch{return false}
+}
 function settings(storage,connection,profile){
   const key=JSON.stringify(['preferences-v1',connection,profile])
   function clean(value){
@@ -73,13 +96,13 @@ function settings(storage,connection,profile){
     for(const [id,name] of Object.entries(value?.aliases||{})){
       if(/^[a-f0-9]{6}$/.test(id)&&typeof name==='string'&&name.trim()) aliases[id]=name.trim().slice(0,24)
     }
-    return {aliases,language:['en','ko'].includes(value?.language)?value.language:'auto',
+    return {aliases,alerts:value?.alerts===true,language:['en','ko'].includes(value?.language)?value.language:'auto',
       format:value?.format==='compact'?'compact':'name',
       threshold:[0,10,20,30].includes(value?.threshold)?value.threshold:20}
   }
   return {load:()=>clean(storage?.get(key,{})),save:v=>storage.set(key,clean(v))}
 }
-function Switch({profile,connectionId,storage}) {
+function Switch({profile,connectionId,storage,os}) {
   const [saving,save]=useState(false),[message,setMessage]=useState('')
   const working=busy(useValue(host.state.busyBySession))
   const store=settings(storage,connectionId,profile)
@@ -114,6 +137,14 @@ function Switch({profile,connectionId,storage}) {
         limits&&h('small',{style:{display:'block',marginTop:8}},tr('Checked ','조회 ')+date(limits.at)))
   }
   const low=prefs.threshold>0&&(limits?.byId?rows.map(row=>limits.byId[row.id]):[limits]).some(d=>d?.windows.some(w=>w.left<=prefs.threshold))
+  useEffect(()=>{
+    if(!prefs.alerts||!prefs.threshold||!os?.notify||usage.isFetching||q.isFetching||!limits)return
+    const owner=host.state.focusedSessionOwner.get()
+    if(owner?.profile!==profile||owner.connectionId!==connectionId)return
+    if(!claimAlert(storage,connectionId,profile,alertState(limits,rows,prefs.threshold,Date.now())))return
+    const body=tr('Codex quota is low. Open Quota Switch for details.','Codex 잔여량이 적습니다. Quota Switch에서 확인하세요.')
+    Promise.resolve().then(()=>os.notify({title:'Quota Switch',body,silent:true})).catch(()=>{})
+  },[prefs.alerts,prefs.threshold,limits,usage.isFetching,q.isFetching,q.data,q.isError,profile,connectionId,storage,os,ko])
   const weekly=limits?.byId?.[rows[0]?.id]?.windows.find(w=>w.label==='Weekly')
   const bar=(low?'⚠ ':'')+'GPT'+(prefs.format==='compact'?'':' ★ '+(rows.length?title(rows[0]).slice(0,16):q.isError?'—':'…')+(weekly?' '+weekly.left+'%':''))+' ▴'
   const flex={display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:9}
@@ -131,6 +162,8 @@ function Switch({profile,connectionId,storage}) {
     select(tr('Language','언어'),'language',[['auto',tr('Auto','자동')],['ko','한국어'],['en','English']]),
     select(tr('Status bar','상태바'),'format',[['name',tr('Preferred name','우선 계정명')],['compact',tr('Compact','간략히')]]),
     select(tr('Warn at or below','잔여량 경고'),'threshold',[[0,tr('Off','끄기')],[10,'10%'],[20,'20%'],[30,'30%']]),
+    h('label',{style:flex},tr('Desktop notifications','데스크톱 알림'),h('input',{type:'checkbox',checked:prefs.alerts,disabled:!os?.notify||!prefs.threshold,onChange:e=>update({alerts:e.target.checked})})),
+    h('small',null,tr('While away, if allowed by Hermes and your OS.','자리 비움 상태에서 Hermes와 운영체제가 허용한 경우에만 표시됩니다.')),
     ...rows.map(row=>h('label',{key:row.id,style:flex},h('span',{style:{overflowWrap:'anywhere'}},row.name),
       h('input',{style:field,maxLength:24,placeholder:tr('Local alias','표시 별명'),defaultValue:prefs.aliases[row.id]||'',onBlur:e=>update({aliases:{...prefs.aliases,[row.id]:e.target.value}}),onKeyDown:e=>{if(e.key==='Enter')e.currentTarget.blur()}}))))
   async function change(row) {
@@ -150,10 +183,10 @@ function Switch({profile,connectionId,storage}) {
       h('p',{role:'status'},q.isError?tr('Account list unavailable','계정 조회 불가'):working?tr('Switching paused while a task is running.','작업 중 · 전환 잠김'):message),
       h('button',{type:'button',disabled:q.isFetching||usage.isFetching||saving,onClick:refresh},tr('Refresh','새로고침')),options))
 }
-function Chip({storage}){
+function Chip({storage,os}){
   const owner=useValue(host.state.focusedSessionOwner)
-  return owner?.connectionId && /^[a-zA-Z0-9_][a-zA-Z0-9_-]*$/.test(owner.profile||'') ? h(Switch,{...owner,storage,key:JSON.stringify([owner.connectionId,owner.profile])}):null
+  return owner?.connectionId && /^[a-zA-Z0-9_][a-zA-Z0-9_-]*$/.test(owner.profile||'') ? h(Switch,{...owner,storage,os,key:JSON.stringify([owner.connectionId,owner.profile])}):null
 }
 export default {id:'quota-switch',name:'Quota Switch',register(ctx){
-  ctx.register({id:'switch',area:'statusBar.right',render:()=>h(Chip,{storage:ctx.storage})})
+  ctx.register({id:'switch',area:'statusBar.right',render:()=>h(Chip,{storage:ctx.storage,os:ctx.os})})
 }}
