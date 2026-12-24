@@ -31,7 +31,7 @@ test('unknown, invalid and ambiguous limits are never reported as unused',()=>{
 
 test('popover separates usage from logins; failure hides stale percentages',async()=>{
  const queries=[],calls=[];
- Object.assign(c,{navigator:{language:'ko'},h:(tag,props,...children)=>({tag,props,children}),Popover:'pop',PopoverTrigger:'trigger',PopoverContent:'content',useValue:()=>({}),useState:x=>[x,()=>{}],host:{state:{busyBySession:{},focusedSessionOwner:{get:()=>owner}},profileRoutes:async()=>[{...owner,targetProfile:'test'}],requestProfile:async(_,method,{argv})=>{calls.push(argv.join(' '));return {code:0,output:JSON.stringify(sample)}}}});
+ Object.assign(c,{navigator:{language:'en-US'},h:(tag,props,...children)=>({tag,props,children}),Popover:'pop',PopoverTrigger:'trigger',PopoverContent:'content',useValue:()=>({}),useState:x=>[x,()=>{}],host:{state:{busyBySession:{},focusedSessionOwner:{get:()=>owner}},profileRoutes:async()=>[{...owner,targetProfile:'test'}],requestProfile:async(_,method,{argv})=>{calls.push(argv.join(' '));return {code:0,output:JSON.stringify(sample)}}}});
  const owner={profile:'test',connectionId:'local'};
  let failed=false;
  c.useQuery=opts=>{queries.push(opts);return opts.queryKey.includes('usage')?{data:c.quota(JSON.stringify(sample)),isError:failed}:{data:c.accounts(raw)}};
@@ -44,14 +44,14 @@ test('preferences isolate profile and connection, clean aliases and whitelist se
  const a=c.settings(storage,'a','default');a.save({aliases:{a00001:' Work ',other:'bad'},threshold:10,language:'en',format:'compact'});
  assert.equal(a.load().aliases.a00001,'Work');assert.equal(a.load().aliases.other,undefined);assert.equal(a.load().threshold,10);
  for(const other of [c.settings(storage,'b','default'),c.settings(storage,'a','other')])assert.equal(other.load().aliases.a00001,undefined);
- a.save({threshold:500,language:'zz'});assert.equal(a.load().threshold,20);assert.equal(a.load().language,undefined);
+ a.save({threshold:500,language:'zz'});assert.equal(a.load().threshold,20);assert.equal(a.load().language,'auto');
 });
 
 test('English compact bar warns without connecting quota to the preferred login',()=>{
  const owner={profile:'test',connectionId:'local',storage:{get:()=>({aliases:{a00000:'Desk'},language:'en',threshold:20,format:'compact'})}};
  c.useQuery=opts=>opts.queryKey.includes('usage')?{data:{at:sample.fetched_at,windows:[{label:'Weekly',left:20}]}}:{data:c.accounts(raw)};
  const ui=c.Switch(owner),bar=JSON.stringify(ui.children[0]);assert(bar.includes('⚠')&&!bar.includes('Desk'));assert(JSON.stringify(ui).includes('Desk'));assert(JSON.stringify(ui).includes('Settings'));
- owner.storage.get=()=>({language:'ko',threshold:0});const normal=JSON.stringify(c.Switch(owner));assert(!normal.includes('⚠')&&normal.includes('Settings'));
+ owner.storage.get=()=>({language:'ko',threshold:0});const normal=JSON.stringify(c.Switch(owner));assert(!normal.includes('⚠')&&normal.includes('설정'));
 });
 test('ambiguous CLI targets are disabled, duplicate aliases keep distinct labels',()=>{
  const rows=c.accounts(raw.replace('a00001','123456'));
@@ -67,7 +67,10 @@ test('batch capability, reversed IDs, scoped windows and partial outage',async()
  const result=await c.readLimits(run);assert.equal(result.byId.a00001.windows.length,1);assert.equal(result.byId.a00001.windows[0].left,35);assert.equal(result.byId.a00000,null);
  await assert.rejects(c.readLimits(async a=>a.includes('--help')?'--all-logins':JSON.stringify({provider:'openai-codex',accounts:[good,good]})));
 });
-test('English-only UI, including on systems with a different language',()=>{
- const src=fs.readFileSync(file,'utf8');assert.doesNotMatch(src,/\p{Script=Hangul}|navigator\.language|prefs\.language/u);
- assert.match(src,/toLocaleString\('en-US'/);
+test('Auto selects Korean only for Korean locales and otherwise defaults to English',()=>{
+ for(const locale of ['ko-KR','ko','en-US','fr-FR','ja-JP','']){
+   c.navigator.language=locale;
+   const view=JSON.stringify(c.Switch({profile:'test',connectionId:'demo'}));
+   assert(view.includes(locale.startsWith('ko')?'설정':'Settings'),locale);
+ }
 });

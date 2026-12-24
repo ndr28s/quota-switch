@@ -1,6 +1,6 @@
-# Quota Switch · 0.4.1 beta
+# Quota Switch · 0.4.2 beta
 
-A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. The interface uses English and displays reset times in your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
+A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it. Reset times use your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
 ## Settings
 
@@ -34,4 +34,4 @@ npm ci --prefix qa --ignore-scripts
 node qa/browser.cjs
 ```
 
-The test bundles the actual renderer in memory against React, Radix Popover and React Query. A synthetic host supplies test accounts only. Chrome and Edge each run at 320 and 1024 px. The suite checks opening, warnings, English labels across locales, alias persistence across reopening, work lock, a simulated priority change and horizontal fit. It does not exercise Electron or change a real account. Duplicate display labels are numbered locally. Numeric-only target IDs are disabled until the CLI offers unambiguous selection.
+The test bundles the actual renderer in memory against React, Radix Popover and React Query. A synthetic host supplies test accounts only. Chrome and Edge each run at 320 and 1024 px. The suite checks opening, warnings, automatic language selection and manual overrides, alias persistence across reopening, work lock, a simulated priority change and horizontal fit. It does not exercise Electron or change a real account. Duplicate display labels are numbered locally. Numeric-only target IDs are disabled until the CLI offers unambiguous selection.
