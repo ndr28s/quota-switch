@@ -4,6 +4,8 @@ A Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar 
 
 ## Install, upgrade or remove
 
+Optional Windows helper for **new default-profile installs only** (Python 3.12+, trusted Hermes CLI). Get `setup_zip.py` separately from the publisher. Run `python setup_zip.py Quota-Switch-0.11.1-Windows-Beta.zip` first. Verify the destination, quit Desktop, then repeat with `--install`. This checks a pinned ZIP digest and refuses existing packages or mirrors. It only copies files. Follow INSTALL.txt for enablement. Do not use for updates or custom Desktop homes. For an isolated QA run set `QS_BETA_ZIP` to the absolute ZIP path and `TMPDIR` to a writable scratch directory before `python qa/test_setup_zip.py`.
+
 Follow [INSTALL.txt](INSTALL.txt) on the gateway host. **Do not install over a personal build.** The backend and Desktop renderer can share the distribution ID even when customized. Check both locations against the old trusted package before changing either. Never merge folders. Back up verified releases outside discovery roots; restore the previous folder and enabled state to roll back. Desktop can share its renderer across profiles.
 
 ## Private chat commands (beta)
