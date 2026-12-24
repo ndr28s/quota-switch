@@ -39,3 +39,17 @@ test('popover separates usage from logins; failure hides stale percentages',asyn
  await queries.find(x=>x.queryKey.includes('usage')).queryFn();assert.deepEqual(calls,['--profile test usage --provider openai-codex --json']);
  failed=true;const error=view();assert(!error.includes('35%')&&error.includes('Blue sky'));
 });
+test('preferences isolate profile and connection, clean aliases and whitelist settings',()=>{
+ const data=new Map(), storage={get:(k,d)=>data.get(k)??d,set:(k,v)=>data.set(k,v)};
+ const a=c.settings(storage,'a','default');a.save({aliases:{a00001:' Work ',other:'bad'},threshold:10,language:'en',format:'compact'});
+ assert.equal(a.load().aliases.a00001,'Work');assert.equal(a.load().aliases.other,undefined);assert.equal(a.load().threshold,10);
+ for(const other of [c.settings(storage,'b','default'),c.settings(storage,'a','other')])assert.equal(other.load().aliases.a00001,undefined);
+ a.save({threshold:500,language:'zz'});assert.equal(a.load().threshold,20);assert.equal(a.load().language,'auto');
+});
+
+test('localized compact bar warns without connecting quota to the preferred login',()=>{
+ const owner={profile:'test',connectionId:'local',storage:{get:()=>({aliases:{a00000:'Desk'},language:'en',threshold:20,format:'compact'})}};
+ c.useQuery=opts=>opts.queryKey.includes('usage')?{data:{at:sample.fetched_at,windows:[{label:'Weekly',left:20}]}}:{data:c.accounts(raw)};
+ const ui=c.Switch(owner),bar=JSON.stringify(ui.children[0]);assert(bar.includes('⚠')&&!bar.includes('Desk'));assert(JSON.stringify(ui).includes('Desk'));assert(JSON.stringify(ui).includes('Settings'));
+ owner.storage.get=()=>({language:'ko',threshold:0});const normal=JSON.stringify(c.Switch(owner));assert(!normal.includes('⚠')&&normal.includes('설정'));
+});

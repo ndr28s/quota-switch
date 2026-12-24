@@ -40,10 +40,26 @@ function quota(output) {
 function busy(state) {
   return (state instanceof Map ? [...state.values()] : Object.values(state||{})).some(Boolean)
 }
-function Switch({profile,connectionId}) {
+function settings(storage,connection,profile){
+  const key=JSON.stringify(['preferences-v1',connection,profile])
+  function clean(value){
+    const aliases={}
+    for(const [id,name] of Object.entries(value?.aliases||{})){
+      if(/^[a-f0-9]{6}$/.test(id)&&typeof name==='string'&&name.trim()) aliases[id]=name.trim().slice(0,24)
+    }
+    return {aliases,language:['en','ko'].includes(value?.language)?value.language:'auto',
+      format:value?.format==='compact'?'compact':'name',
+      threshold:[0,10,20,30].includes(value?.threshold)?value.threshold:20}
+  }
+  return {load:()=>clean(storage?.get(key,{})),save:v=>storage.set(key,clean(v))}
+}
+function Switch({profile,connectionId,storage}) {
   const [saving,save]=useState(false),[message,setMessage]=useState('')
   const working=busy(useValue(host.state.busyBySession))
-  const ko=navigator.language.startsWith('ko')
+  const store=settings(storage,connectionId,profile)
+  const [prefs,setPrefs]=useState(store.load())
+  const ko=prefs.language==='ko'||(prefs.language==='auto'&&navigator.language.startsWith('ko'))
+  const title=row=>prefs.aliases[row.id]||row.name
   const tr=(en,kr)=>ko?kr:en
   async function run(args) {
     const routes=(await host.profileRoutes()).filter(r=>r.connectionId===connectionId && r.profile===profile && r.targetProfile===profile)
@@ -61,6 +77,25 @@ function Switch({profile,connectionId}) {
   const date=s=>new Date(s).toLocaleString(ko?'ko-KR':'en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
   const refresh=()=>Promise.all([q.refetch(),usage.refetch()])
   const rows=q.isError?[]:q.data||[]
+  const low=prefs.threshold>0&&limits?.windows.some(w=>w.left<=prefs.threshold)
+  const bar=(low?'⚠ ':'')+'GPT'+(prefs.format==='compact'?'':' ★ '+(rows.length?title(rows[0]).slice(0,16):q.isError?'—':'…'))+' ▴'
+  const flex={display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:9}
+  const field={maxWidth:145,border:'1px solid var(--ui-stroke-secondary)',borderRadius:6,padding:'4px 7px',color:'inherit',background:'var(--ui-bg-primary)',colorScheme:'light dark'}
+  function update(changes){
+    try {store.save({...prefs,...changes});setPrefs(store.load())}
+    catch {setMessage(tr('Settings not saved','설정 저장 실패'))}
+  }
+  function select(label,key,options){
+    return h('label',{style:flex},label,h('select',{style:field,value:prefs[key],onChange:e=>update({[key]:key==='threshold'?Number(e.target.value):e.target.value})},
+      ...options.map(([value,text])=>h('option',{key:value,value},text))))
+  }
+  const options=h('details',{style:{borderTop:'1px solid var(--ui-stroke-secondary)',paddingTop:10,marginTop:12}},
+    h('summary',{style:{cursor:'pointer'}},tr('Settings','설정')),
+    select(tr('Language','언어'),'language',[['auto',tr('Auto','자동')],['ko','한국어'],['en','English']]),
+    select(tr('Status bar','상태바'),'format',[['name',tr('Preferred name','우선 계정명')],['compact',tr('Compact','간략히')]]),
+    select(tr('Warn below or at','잔여량 경고'),'threshold',[[0,tr('Off','끄기')],[10,'10%'],[20,'20%'],[30,'30%']]),
+    ...rows.map(row=>h('label',{key:row.id,style:flex},h('span',{style:{overflowWrap:'anywhere'}},row.name),
+      h('input',{style:field,maxLength:24,placeholder:tr('Local alias','표시 별명'),defaultValue:prefs.aliases[row.id]||'',onBlur:e=>update({aliases:{...prefs.aliases,[row.id]:e.target.value}}),onKeyDown:e=>{if(e.key==='Enter')e.currentTarget.blur()}}))))
   async function change(row) {
     if(working||saving||q.isFetching||q.isError)return
     save(true);setMessage('…')
@@ -69,26 +104,26 @@ function Switch({profile,connectionId}) {
     finally {await refresh();save(false)}
   }
   return h(Popover,null,
-    h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Quota Switch'},'GPT ★ '+(rows[0]?.name.slice(0,16) || (q.isError?'—':'…'))+' ▴')),
-    h(PopoverContent,{side:'top',style:{width:280,padding:14,maxHeight:'65vh',overflowY:'auto'}},
+    h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Quota Switch'},bar)),
+    h(PopoverContent,{side:'top',style:{width:320,maxWidth:'94vw',padding:16,fontSize:13,lineHeight:1.5,maxHeight:'65vh',overflowY:'auto'}},
       h('strong',null,'Quota Switch · '+profile),
       h('section',{style:{margin:'12px 0',padding:'10px 0',borderBlock:'1px solid var(--ui-stroke-secondary)'}},
         h('strong',null,tr('Codex limits · login unknown','Codex 잔여량 · 계정 미확인')),
         limits ? limits.windows.map(w=>h('div',{key:w.label,style:{marginTop:8}},
-          h('div',null,(w.label==='Weekly'?tr('Weekly','주간'):tr('5 hours','5시간'))+' · '+w.left+'%'),
+          h('div',null,(w.label==='Weekly'?tr('Weekly','주간'):tr('5 hours','5시간'))+' · '+(prefs.threshold&&w.left<=prefs.threshold?'⚠ ':'')+w.left+'%'),
           h('progress',{max:100,value:w.left,style:{width:'100%',accentColor:'var(--ui-accent)'}}),
           w.reset&&h('small',null,tr('Resets ','초기화 ')+date(w.reset)))):
           h('p',null,usage.isError?tr('Limits unavailable','한도 조회 실패'):'…'),
         limits&&h('small',{style:{display:'block',marginTop:8}},tr('Checked ','조회 ')+date(limits.at))),
       h('p',null,tr('Preferred order, not live usage','실사용 계정이 아닌 우선순위입니다')),
-      ...rows.map(row=>h('button',{key:row.id,type:'button',disabled:working||saving||q.isFetching||!row.priority,onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},row.name),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},row.priority?tr('Prefer','우선 사용'):'★'))),
+      ...rows.map(row=>h('button',{key:row.id,type:'button',disabled:working||saving||q.isFetching||!row.priority,onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},title(row)),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},row.priority?tr('Prefer','우선 사용'):'★'))),
       h('p',{role:'status'},q.isError?tr('Pool unavailable','계정 조회 불가'):working?tr('Busy · switching locked','작업 중 · 전환 잠김'):message),
-      h('button',{type:'button',disabled:q.isFetching||usage.isFetching||saving,onClick:refresh},tr('Refresh','새로고침'))))
+      h('button',{type:'button',disabled:q.isFetching||usage.isFetching||saving,onClick:refresh},tr('Refresh','새로고침')),options))
 }
-function Chip(){
+function Chip({storage}){
   const owner=useValue(host.state.focusedSessionOwner)
-  return owner?.connectionId && /^[a-zA-Z0-9_][a-zA-Z0-9_-]*$/.test(owner.profile||'') ? h(Switch,{...owner,key:JSON.stringify([owner.connectionId,owner.profile])}):null
+  return owner?.connectionId && /^[a-zA-Z0-9_][a-zA-Z0-9_-]*$/.test(owner.profile||'') ? h(Switch,{...owner,storage,key:JSON.stringify([owner.connectionId,owner.profile])}):null
 }
 export default {id:'quota-switch',name:'Quota Switch',register(ctx){
-  ctx.register({id:'switch',area:'statusBar.right',render:()=>h(Chip)})
+  ctx.register({id:'switch',area:'statusBar.right',render:()=>h(Chip,{storage:ctx.storage})})
 }}

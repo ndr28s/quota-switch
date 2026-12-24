@@ -1,6 +1,12 @@
-# Quota Switch · 0.2.0 development
+# Quota Switch · 0.3.0 development
 
-A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. English/Korean follows the browser locale. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
+A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. English/Korean follows the browser locale unless overridden. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
+
+## Settings / 설정
+
+Open GPT ▴ → Settings. Choose automatic, English or Korean UI, preferred name or compact status, and a visual warning at 10%, 20% (default), 30% or off. A warning indicates a low returned window, not necessarily the starred login. Local aliases save on blur or Enter, and clearing restores the original label. Settings use plugin-local Desktop storage keyed by connection and profile; aliases use entry IDs, never rename credentials and are not sent to the CLI. Do not put secrets in aliases.
+
+하단 GPT ▴ → 설정에서 언어, 상태바 표시, 잔여량 경고 기준과 별명을 바꿀 수 있습니다. 별명 입력 후 Enter를 누르면 이 기기에 저장됩니다. 별표는 우선순위이며 경고는 조회된 한도에만 해당합니다.
 
 ## Codex limits
 
