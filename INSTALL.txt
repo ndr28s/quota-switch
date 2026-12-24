@@ -1,4 +1,4 @@
-Quota Switch 0.6.0 | Windows beta | Hermes 1.1.0 or later
+Quota Switch 0.8.0 | Windows beta | Hermes 1.1.0 or later
 
 1. Extract the ZIP. On the computer running your Hermes gateway, quit Desktop.
 2. If upgrading from the Desktop-only ZIP, move the old desktop-plugins\quota-switch
@@ -20,11 +20,10 @@ Quota Switch 0.6.0 | Windows beta | Hermes 1.1.0 or later
 Use `/qsquota` or `/qsquota en` for English and `/qsquota ko` for Korean. Reset times in chat are UTC, not the Desktop time zone. Only the provider-selected account is queried; the public SDK does not identify the login. The command reads limits only, never switches logins, and does not return account labels or raw provider responses. Only use in a private Hermes chat. Shared messaging integrations are not supported. The result can be retained in chat history.
 
 Install the **full plugin on the gateway host** as described in INSTALL.txt. A Desktop-only copy cannot add a chat command. Mobile requires a client that forwards custom slash commands to that gateway. Phone compatibility is not yet verified.
+## Desktop controls
 
-# Quota Switch
+Choose Set preferred to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.
 
-Check Codex limits and choose a preferred login from the Hermes Desktop status bar.
+Under Settings → Test notification, switch to another app within five seconds, or choose Cancel test. The test requests one silent notification through Hermes without enabling alerts or resetting low-quota warnings. “Test requested” is not proof of delivery. Check Hermes → Settings → Notifications → Plugin notifications and your OS permissions. Hermes can suppress or throttle notifications.
 
-Quota Switch puts Codex usage windows and login priority in a single Hermes Desktop popover. Check remaining limits and local reset times, set a low-quota warning, and give accounts local nicknames. Choosing a preferred login changes the focused profile’s Codex priority order, not necessarily the login serving an active chat. On standard Hermes 1.1.0, usage appears separately because the login is not identified. Individual limits require a compatible --all-logins build. The plugin uses Hermes CLI requests, not raw tokens; Hermes may contact OpenAI and renew a login for a standard usage check. No telemetry or automatic switching. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it.
-
-Desktop notifications are off by default. Enable them in Settings and allow plugin notifications in Hermes and your OS. While the Desktop plugin is running, it can request one silent notification per low-quota episode per connection and profile. The message excludes account names and percentages. A fresh above-threshold reading rearms it. Delivery depends on away status and OS permissions; there is no phone push or background service.
+Automatic warnings are off by default. Auto language selects Korean for Korean locales and English otherwise.

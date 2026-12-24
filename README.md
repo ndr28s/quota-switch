@@ -1,6 +1,6 @@
-# Quota Switch · 0.6.0 beta
+# Quota Switch · 0.8.0 beta
 
-A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it. Reset times use your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
+A Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it. Reset times use your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
 ## Private chat command (beta)
 
@@ -11,6 +11,10 @@ Install the **full plugin on the gateway host** as described in INSTALL.txt. A D
 ## Settings
 
 Open GPT ▴ → Settings. Choose a preferred name or compact status, and set a visual warning at 10%, 20% (default), 30% or off. A warning indicates a low returned window, not necessarily the starred login. Local aliases save on blur or Enter, and clearing restores the original label. Settings use plugin-local Desktop storage keyed by connection and profile; aliases use entry IDs, never rename credentials and are not sent to the CLI. Do not put secrets in aliases.
+
+Choose **Set preferred** to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.
+
+Under **Settings → Test notification**, switch to another app within five seconds, or choose **Cancel test**. The test requests one silent notification through Hermes without enabling alerts or resetting low-quota warnings. “Test requested” is not proof of delivery. Check Hermes → Settings → Notifications → Plugin notifications and your OS permissions. Hermes can suppress or throttle notifications.
 
 ## Codex limits
 
@@ -32,6 +36,7 @@ The focused connection/profile must resolve to exactly one matching route. Uses 
 ## Release gates
 
 Test in a disposable Desktop profile first, including non-default routes, no connection, account changes, lock states and rollback. Resolve numeric target ambiguity and locale compatibility. Investigate a supported per-login quota API; never duplicate a provider-wide reading across accounts. Phone verification, live switching verification and publication remain out of scope for this build. No Marketplace submission yet.
+
 ## Browser compatibility tests
 
 From the project root with Node 24, Chrome and Edge installed, run:
@@ -44,3 +49,9 @@ node qa/browser.cjs
 The test bundles the actual renderer in memory against React, Radix Popover and React Query. A synthetic host supplies test accounts only. Chrome and Edge each run at 320 and 1024 px. The suite checks opening, warnings, automatic language selection and manual overrides, alias persistence across reopening, work lock, a simulated priority change and horizontal fit. It does not exercise Electron or change a real account. Duplicate display labels are numbered locally. Numeric-only target IDs are disabled until the CLI offers unambiguous selection.
 
 Desktop notifications are off by default. Enable them in Settings and allow plugin notifications in Hermes and your OS. While the Desktop plugin is running, it can request one silent notification per low-quota episode per connection and profile. The message excludes account names and percentages. A fresh above-threshold reading rearms it. Delivery depends on away status and OS permissions; there is no phone push or background service.
+
+## Marketplace artwork · sample data only
+
+[Icon](assets/icon.svg) · [Limits](assets/limits.png) · [Verified priority](assets/priority.png) · [Settings](assets/settings.png)
+
+These English previews use the renderer in a simulated Desktop host, not a live account. Regenerate with `node qa/browser.cjs --screenshots` after installing QA dependencies. The browser suite mocks notification requests, cancellation, priority verification and a write that leaves the order unchanged.

@@ -92,3 +92,10 @@ test('stale, partial and expired readings cannot reset a warning',()=>{
  assert.equal(read({...data(1),at:new Date(now-900000).toISOString()}),null)
  assert.equal(read({...data(1),windows:[{left:1,reset:new Date(now-1000).toISOString()}]}),null)
 })
+test('test requests are silent, generic, localized and never imply delivery',async()=>{
+ const sent=[],os={notify:async x=>{sent.push(x);return true}}
+ for(const ko of [false,true])assert.equal(await c.testNotification(os,ko),'requested')
+ assert.equal(sent.length,2);assert.match(sent[0].body,/test/);assert.match(sent[1].body,/시험/)
+ for(const payload of sent){assert.equal(payload.silent,true);assert.equal(payload.title,'Quota Switch')}
+ for(const api of [null,{notify:()=>false},{notify:async()=>{throw Error('private')}}])assert.equal(await c.testNotification(api,false),'unavailable')
+})

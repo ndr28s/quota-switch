@@ -1,4 +1,4 @@
-# Quota Switch
+# Quota Switch · 0.8.0 beta
 
 Check Codex limits and choose a preferred login from the Hermes Desktop status bar.
 
@@ -7,3 +7,13 @@ Quota Switch puts Codex usage windows and login priority in a single Hermes Desk
 The optional `/qsquota` chat command reports Codex limits without selecting or identifying a login. Requires an enabled gateway plugin and a client that forwards plugin commands. Mobile compatibility is unverified.
 
 Desktop notifications are off by default. Enable them in Settings and allow plugin notifications in Hermes and your OS. While the Desktop plugin is running, it can request one silent notification per low-quota episode per connection and profile. The message excludes account names and percentages. A fresh above-threshold reading rearms it. Delivery depends on away status and OS permissions; there is no phone push or background service.
+
+Choose **Set preferred** to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.
+
+Under **Settings → Test notification**, switch to another app within five seconds, or choose **Cancel test**. The test requests one silent notification through Hermes without enabling alerts or resetting low-quota warnings. “Test requested” is not proof of delivery. Check Hermes → Settings → Notifications → Plugin notifications and your OS permissions. Hermes can suppress or throttle notifications.
+
+## Marketplace artwork · sample data only
+
+[Icon](assets/icon.svg) · [Limits](assets/limits.png) · [Verified priority](assets/priority.png) · [Settings](assets/settings.png)
+
+These English previews use the renderer in a simulated Desktop host, not a live account.
