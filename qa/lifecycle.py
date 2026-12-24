@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OLD = '87a890ed289f8c45dd9636a50189413ec660d86d'
+OLD = 'fe4f0b47d290a5382fd3c4223cf17f14aef10a43'
 FILES = ('plugin.yaml', '__init__.py', 'desktop/plugin.js')
 NAME = 'quota-switch'
 
@@ -64,18 +64,18 @@ def exercise(work):
 
     install(new)
     cli('plugins', 'enable', NAME)
-    verify(new, '0.10.0')
+    verify(new, '0.11.0')
     cli('plugins', 'disable', NAME)
     target.rename(work / 'fresh')
     install(old)
     cli('plugins', 'enable', NAME)
-    verify(old, '0.9.0')
+    verify(old, '0.10.0')
     target.rename(backup)
     install(new)
-    verify(new, '0.10.0')
+    verify(new, '0.11.0')
     target.rename(work / 'candidate')
     backup.rename(target)
-    verify(old, '0.9.0')
+    verify(old, '0.10.0')
     target.rename(backup)
     install(new)
     cli('plugins', 'disable', NAME)
@@ -85,7 +85,7 @@ def exercise(work):
     assert NAME not in cli('plugins', 'list', '--user', '--plain')
     install(new)
     cli('plugins', 'enable', NAME)
-    verify(new, '0.10.0')
+    verify(new, '0.11.0')
     print('PASS: collisions, install, upgrade, rollback, disable, remove, reinstall')
 
 

@@ -224,8 +224,7 @@ function Switch({profile,connectionId,storage,os}) {
   const status=q.isError?tr('Account list unavailable','계정 조회 불가'):saving?tr('Verifying priority…','우선순위 확인 중…'):
     message|| (confirmed?tr('Verified preferred login: ','확인된 우선 계정: ')+title(rows[0]):'')
   return h(Popover,null,
-    h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Quota Switch',style:{display:'inline-flex',alignItems:'center',gap:4}},mark(15),bar,
-      working&&h('span',{role:'status',style:{color:'var(--ui-error, light-dark(#dc2626, #ff8585))',fontWeight:600,whiteSpace:'nowrap'}},tr('Busy','작업 중')))),
+    h(PopoverTrigger,{asChild:true},h('button',{type:'button',title:'Quota Switch',style:{display:'inline-flex',alignItems:'center',gap:4}},mark(15),bar)),
     h(PopoverContent,{side:'top',sideOffset:8,align:'end',collisionPadding:6,style:{width:372,maxWidth:'94vw',boxSizing:'border-box',padding:16,fontSize:13,lineHeight:1.5,maxHeight:'min(82vh, var(--radix-popover-content-available-height, 82vh))',overflowY:'auto',overflowWrap:'anywhere',fontVariantNumeric:'tabular-nums'}},
       h('header',{style:{...flex,marginTop:0}},
         h('div',{style:{...flex,marginTop:0}},h('span',{style:{color:accent}},mark(26)),
@@ -240,7 +239,8 @@ function Switch({profile,connectionId,storage,os}) {
           h('strong',{style:{overflowWrap:'anywhere',minWidth:0}},title(row)),
           !row.priority?h('span',{style:{flexShrink:0,color:accent}},tr('★ Preferred','★ 우선 계정')):
           !canPrefer(rows,row)?h('span',{style:muted},tr('Ambiguous ID','ID 확인 필요')):
-          !working&&h('button',{type:'button',disabled:saving||q.isFetching,onClick:()=>change(row),
+          working?h('span',{role:'status',style:{color:'var(--ui-error, light-dark(#dc2626, #ff8585))',fontWeight:600,whiteSpace:'nowrap'}},tr('Busy','작업 중')):
+          h('button',{type:'button',disabled:saving||q.isFetching,onClick:()=>change(row),
             'aria-label':tr('Set preferred: ','우선 사용: ')+title(row),
             style:{flexShrink:0,color:accent,fontWeight:600,fontSize:12}},tr('Set preferred','우선 사용'))),
         limits?.byId&&renderLimits(limits.byId[row.id],true))),options))

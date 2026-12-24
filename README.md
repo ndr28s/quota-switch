@@ -1,4 +1,4 @@
-# Quota Switch · 0.10.0 beta
+# Quota Switch · 0.11.0 beta
 
 A Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it. Reset times use your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
@@ -6,7 +6,7 @@ A Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar 
 
 Follow [INSTALL.txt](INSTALL.txt) on the gateway host. **Do not install over a personal build.** The backend and Desktop renderer can share the distribution ID even when customized. Check both locations against the old trusted package before changing either. Never merge folders. Back up verified releases outside discovery roots; restore the previous folder and enabled state to roll back. Desktop can share its renderer across profiles.
 
-## Private chat command (beta)
+## Private chat commands (beta)
 
 Use `/qsquota` or `/qsquota en` for English and `/qsquota ko` for Korean. Reset times in chat are UTC, not the Desktop time zone. Only the provider-selected account is queried; the public SDK does not identify the login. The command reads limits only, never switches logins, and does not return account labels or raw provider responses. Only use in a private Hermes chat. Shared messaging integrations are not supported. The result can be retained in chat history.
 
@@ -18,7 +18,9 @@ Open GPT ▴ → Settings. Choose a preferred name or compact status, and set a 
 
 Choose **Set preferred** to move a login to priority 0. Quota Switch re-reads the order and names the verified login using its local display name. This does not identify or replace the login serving the current session. If verification fails, refresh and check the order before retrying.
 
-When Desktop reports a busy session, the GPT chip shows Busy in red. Priority buttons disappear until Desktop is idle. You can still refresh limits. This is not a lock on remote jobs.
+In a trusted, single-user private chat, `/qsswitch` lists saved Codex labels and numbers (not Desktop aliases). Labels may be stored in chat history. Use `/qsswitch N`, check the name and send `/qsswitch N confirm` within 90 seconds in that same chat. Numbers follow label order, not priority. This changes the gateway profile's saved priority via the Hermes CLI; it does not move an active turn. The gateway cannot see the Desktop busy indicator: wait for idle before confirming. Do not use on shared gateways. An ambiguous list or unverified profile blocks the change. Check the list again after any error. Requires the full plugin and trusted Hermes CLI on the gateway.
+
+When Desktop reports a busy session, each eligible account shows Busy in red instead of Set preferred. The status bar stays unchanged. Buttons return when idle. You can still refresh limits. This is not a lock on remote jobs.
 
 Under **Settings → Test notification**, switch to another app within five seconds, or choose **Cancel test**. The test requests one silent notification through Hermes without enabling alerts or resetting low-quota warnings. “Test requested” is not proof of delivery. Check Hermes → Settings → Notifications → Plugin notifications and your OS permissions. Hermes can suppress or throttle notifications.
 
@@ -33,7 +35,7 @@ Otherwise the popover calls `hermes usage --provider openai-codex --json` throug
 - `node --check desktop/plugin.js`
 - `node --test test.cjs` — fixtures only, no live writes
 - `hermes plugins validate . --require-sdk` and `hermes plugins manifest . --check` in an isolated home
-- `python qa/lifecycle.py` with Hermes CLI on PATH, Python 3.11+, Git history including `87a890e` and `TMPDIR` set to a writable scratch directory. The test creates a new temporary home, verifies `hermes config path` before installation, refuses existing package or renderer destinations, and exercises fresh install, 0.9.0 → 0.10.0 upgrade, rollback, disable, removal and reinstall. It checks CLI inventory and file bytes, not a release ZIP, Electron mirror sync or a running gateway.
+- `python qa/lifecycle.py` with Hermes CLI on PATH, Python 3.11+, Git history including `fe4f0b4` and `TMPDIR` set to a writable scratch directory. The test creates a new temporary home, verifies `hermes config path` before installation, refuses existing package or renderer destinations, and exercises fresh install, 0.10.0 → 0.11.0 upgrade, rollback, disable, removal and reinstall. It checks CLI inventory and file bytes, not a release ZIP, Electron mirror sync or a running gateway.
 - `python qa/test_chat.py` in a Hermes SDK environment
 
 ## Boundaries

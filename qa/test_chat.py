@@ -47,5 +47,59 @@ class QuotaTest(unittest.TestCase):
         self.assertIn('주간: 35%', self.ask('ko', 'webapp'))
 
 
+
+
+class SwitchTest(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace as NS
+        self.module = runpy.run_path(str(Path(__file__).resolve().parents[1]/'__init__.py'))
+        self.switch = self.module['switch']
+        self.ctx = NS(platform='mobile', session_id='chat', session_key='key',
+                      session=NS(origin=None), services=NS(profile_home=Path.cwd()))
+        self.rows = [('Alpha','abcde1'),('Beta','abcde2')]
+        self.writes = []
+        def cli(home,*args):
+            if args[1] == 'priority':
+                self.writes.append(args)
+                self.rows.reverse()
+                return ''
+            return 'openai-codex (2 credentials):\n'+'\n'.join(
+                f' #{i+1} {n} oauth id={key} priority={i} ok' for i,(n,key) in enumerate(self.rows))
+        self.switch.__globals__['_cli'] = Mock(side_effect=cli)
+
+    def ask(self, args):
+        return self.switch(self.ctx,args)
+
+    def test_verified_once(self):
+        self.assertIn('2. Beta',self.ask(''))
+        self.assertIn('/qsswitch 2 confirm',self.ask('2'))
+        self.assertFalse(self.writes)
+        self.assertIn('Verified',self.ask('2 confirm'))
+        self.assertIn('★',self.ask(''))
+        self.ask('2 confirm')
+        self.assertEqual(self.writes,[('auth','priority','openai-codex','abcde2','0')])
+        self.assertNotIn('abcde',self.ask(''))
+
+    def test_drift_and_session(self):
+        self.ask('2'); self.ctx.session_id='other'; self.ask('2 confirm')
+        self.ctx.session_id='chat'; self.rows[1]=('Changed','abcde2'); self.ask('2 confirm')
+        self.assertFalse(self.writes)
+
+    def test_expired(self):
+        from unittest.mock import patch
+        with patch('time.monotonic',return_value=1): self.ask('2')
+        with patch('time.monotonic',return_value=92): self.ask('2 confirm')
+        self.assertFalse(self.writes)
+
+    def test_reject(self):
+        self.ctx.platform='discord'; self.ask('2'); self.ask('2 confirm')
+        self.ctx.platform='mobile'; self.ctx.session.origin=Mock(chat_type='group'); self.ask('2')
+        self.switch.__globals__['_cli'].assert_not_called()
+        self.ctx.session.origin=None
+        for entry in [('Beta','123456'),('Alpha','abcde2'),('Beta','abcde1')]:
+            self.rows[1]=entry;self.ask('2');self.ask('2 confirm')
+        self.assertFalse(self.writes)
+
+
 if __name__ == '__main__':
     unittest.main()

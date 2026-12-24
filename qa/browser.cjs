@@ -55,7 +55,8 @@ async function run(channel,width){
  for(const [lang,text] of [['ko','작업 중'],['en','Busy']]){
   await page.locator('summary').click();await language.selectOption(lang);await page.locator('summary').click()
   await lock(true)
-  const badge=bar.getByText(text,{exact:true});await badge.waitFor()
+  assert.equal(await bar.getByText(text,{exact:true}).count(),0)
+  const badge=page.locator('article').getByText(text,{exact:true});await badge.waitFor()
   assert.equal(await badge.evaluate(el=>getComputedStyle(el).color),'rgb(220, 38, 38)')
   assert.equal(await page.locator('article button').count(),0)
   assert.equal(await page.locator('article').count(),2)
