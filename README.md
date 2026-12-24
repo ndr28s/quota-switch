@@ -1,6 +1,12 @@
-# Quota Switch · 0.4.2 beta
+# Quota Switch · 0.5.0 beta
 
 A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it. Reset times use your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
+
+## Private chat command (beta)
+
+Use `/qsquota` or `/qsquota en` for English and `/qsquota ko` for Korean. Reset times in chat are UTC, not the Desktop time zone. Only the provider-selected account is queried; the public SDK does not identify the login. The command reads limits only, never switches logins, and does not return account labels or raw provider responses. Only use in a private Hermes chat. Shared messaging integrations are not supported. The result can be retained in chat history.
+
+Install the **full plugin on the gateway host** as described in INSTALL.txt. A Desktop-only copy cannot add a chat command. Mobile requires a client that forwards custom slash commands to that gateway. Phone compatibility is not yet verified.
 
 ## Settings
 
@@ -16,7 +22,8 @@ Otherwise the popover calls `hermes usage --provider openai-codex --json` throug
 
 - `node --check desktop/plugin.js`
 - `node --test test.cjs` — fixtures only, no live writes
-- `hermes plugins validate . --require-sdk` — desktop-only; no Python capability probe
+- `hermes plugins validate . --require-sdk`
+- `python qa/test_chat.py` in a Hermes SDK environment
 
 ## Boundaries
 
@@ -24,7 +31,7 @@ The focused connection/profile must resolve to exactly one matching route. Uses 
 
 ## Release gates
 
-Test in a disposable Desktop profile first, including non-default routes, no connection, account changes, lock states and rollback. Resolve numeric target ambiguity and locale compatibility. Investigate a supported per-login quota API; never duplicate a provider-wide reading across accounts. Mobile commands, live switching verification and publication remain out of scope for this build. No Marketplace submission yet.
+Test in a disposable Desktop profile first, including non-default routes, no connection, account changes, lock states and rollback. Resolve numeric target ambiguity and locale compatibility. Investigate a supported per-login quota API; never duplicate a provider-wide reading across accounts. Phone verification, live switching verification and publication remain out of scope for this build. No Marketplace submission yet.
 ## Browser compatibility tests
 
 From the project root with Node 24, Chrome and Edge installed, run:
