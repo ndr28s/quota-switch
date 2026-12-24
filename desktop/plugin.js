@@ -4,7 +4,7 @@ import {createElement as h,useState} from 'react'
 function accounts(output) {
   const lines=output.trim().split(/\r?\n/)
   const header=/^openai-codex \((\d+) credentials?\):$/.exec(lines.shift())
-  if(!header || +header[1]!==lines.length || !lines.length) throw Error('Pool unavailable')
+  if(!header || +header[1]!==lines.length || !lines.length) throw Error('Account list unavailable')
   const rows=lines.map((line,i)=>{
     const match=/^\s*#(\d+)\s+(.+?)\s+oauth\s+id=([a-f0-9]{6}) priority=(\d+)\s+/.exec(line)
     if(!match || +match[1]!==i+1) throw Error('Unsupported row')
@@ -73,7 +73,7 @@ function settings(storage,connection,profile){
     for(const [id,name] of Object.entries(value?.aliases||{})){
       if(/^[a-f0-9]{6}$/.test(id)&&typeof name==='string'&&name.trim()) aliases[id]=name.trim().slice(0,24)
     }
-    return {aliases,language:['en','ko'].includes(value?.language)?value.language:'auto',
+    return {aliases,
       format:value?.format==='compact'?'compact':'name',
       threshold:[0,10,20,30].includes(value?.threshold)?value.threshold:20}
   }
@@ -84,9 +84,7 @@ function Switch({profile,connectionId,storage}) {
   const working=busy(useValue(host.state.busyBySession))
   const store=settings(storage,connectionId,profile)
   const [prefs,setPrefs]=useState(store.load())
-  const ko=prefs.language==='ko'||(prefs.language==='auto'&&navigator.language.startsWith('ko'))
   const title=row=>displayName(row,rows,prefs.aliases)
-  const tr=(en,kr)=>ko?kr:en
   async function run(args) {
     const routes=(await host.profileRoutes()).filter(r=>r.connectionId===connectionId && r.profile===profile && r.targetProfile===profile)
     const now=host.state.focusedSessionOwner.get()
@@ -100,18 +98,18 @@ function Switch({profile,connectionId,storage}) {
     queryFn:()=>readLimits(run),
     retry:false,refetchInterval:300000,staleTime:120000})
   const limits=usage.isError||saving?null:usage.data
-  const date=s=>new Date(s).toLocaleString(ko?'ko-KR':'en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  const date=s=>new Date(s).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
   const refresh=()=>Promise.all([q.refetch(),usage.refetch()])
   const rows=q.isError?[]:q.data||[]
   function renderLimits(limits,identified=false){
     return h('section',{style:{margin:'12px 0',padding:'10px 0',borderBlock:'1px solid var(--ui-stroke-secondary)'}},
-        !identified&&h('strong',null,tr('Codex limits · login unknown','Codex 잔여량 · 계정 미확인')),
+        !identified&&h('strong',null,'Codex limits · login not identified'),
         limits ? limits.windows.map(w=>h('div',{key:w.label,style:{marginTop:8}},
-          h('div',null,(w.label==='Weekly'?tr('Weekly','주간'):tr('5 hours','5시간'))+' · '+(prefs.threshold&&w.left<=prefs.threshold?'⚠ ':'')+w.left+'%'),
+          h('div',null,(w.label==='Weekly'?'Weekly':'5 hours')+' · '+(prefs.threshold&&w.left<=prefs.threshold?'⚠ ':'')+w.left+'%'),
           h('progress',{max:100,value:w.left,style:{width:'100%',accentColor:'var(--ui-accent)'}}),
-          w.reset&&h('small',null,tr('Resets ','초기화 ')+date(w.reset)))):
-          h('p',null,identified||usage.isError?tr('Limits unavailable','한도 조회 실패'):'…'),
-        limits&&h('small',{style:{display:'block',marginTop:8}},tr('Checked ','조회 ')+date(limits.at)))
+          w.reset&&h('small',null,'Resets '+date(w.reset)))):
+          h('p',null,identified||usage.isError?'Limits unavailable':'…'),
+        limits&&h('small',{style:{display:'block',marginTop:8}},'Checked '+date(limits.at)))
   }
   const low=prefs.threshold>0&&(limits?.byId?rows.map(row=>limits.byId[row.id]):[limits]).some(d=>d?.windows.some(w=>w.left<=prefs.threshold))
   const weekly=limits?.byId?.[rows[0]?.id]?.windows.find(w=>w.label==='Weekly')
@@ -120,24 +118,23 @@ function Switch({profile,connectionId,storage}) {
   const field={maxWidth:145,border:'1px solid var(--ui-stroke-secondary)',borderRadius:6,padding:'4px 7px',color:'inherit',background:'var(--ui-bg-primary)',colorScheme:'light dark'}
   function update(changes){
     try {store.save({...prefs,...changes});setPrefs(store.load())}
-    catch {setMessage(tr('Settings not saved','설정 저장 실패'))}
+    catch {setMessage('Settings not saved')}
   }
   function select(label,key,options){
     return h('label',{style:flex},label,h('select',{style:field,value:prefs[key],onChange:e=>update({[key]:key==='threshold'?Number(e.target.value):e.target.value})},
       ...options.map(([value,text])=>h('option',{key:value,value},text))))
   }
   const options=h('details',{style:{borderTop:'1px solid var(--ui-stroke-secondary)',paddingTop:10,marginTop:12}},
-    h('summary',{style:{cursor:'pointer'}},tr('Settings','설정')),
-    select(tr('Language','언어'),'language',[['auto',tr('Auto','자동')],['ko','한국어'],['en','English']]),
-    select(tr('Status bar','상태바'),'format',[['name',tr('Preferred name','우선 계정명')],['compact',tr('Compact','간략히')]]),
-    select(tr('Warn below or at','잔여량 경고'),'threshold',[[0,tr('Off','끄기')],[10,'10%'],[20,'20%'],[30,'30%']]),
+    h('summary',{style:{cursor:'pointer'}},'Settings'),
+    select('Status bar','format',[['name','Preferred name'],['compact','Compact']]),
+    select('Warn at or below','threshold',[[0,'Off'],[10,'10%'],[20,'20%'],[30,'30%']]),
     ...rows.map(row=>h('label',{key:row.id,style:flex},h('span',{style:{overflowWrap:'anywhere'}},row.name),
-      h('input',{style:field,maxLength:24,placeholder:tr('Local alias','표시 별명'),defaultValue:prefs.aliases[row.id]||'',onBlur:e=>update({aliases:{...prefs.aliases,[row.id]:e.target.value}}),onKeyDown:e=>{if(e.key==='Enter')e.currentTarget.blur()}}))))
+      h('input',{style:field,maxLength:24,placeholder:'Local alias',defaultValue:prefs.aliases[row.id]||'',onBlur:e=>update({aliases:{...prefs.aliases,[row.id]:e.target.value}}),onKeyDown:e=>{if(e.key==='Enter')e.currentTarget.blur()}}))))
   async function change(row) {
     if(working||saving||q.isFetching||q.isError)return
     save(true);setMessage('…')
-    try {await prefer(rows,row,run);setMessage(tr('Priority verified','우선순위 확인 완료'))}
-    catch {setMessage(tr('Not confirmed. Check the order.','변경 미확인 · 순서를 확인하세요.'))}
+    try {await prefer(rows,row,run);setMessage('Preferred login updated')}
+    catch {setMessage('Could not verify the change. Refresh to check the order.')}
     finally {await refresh();save(false)}
   }
   return h(Popover,null,
@@ -145,10 +142,10 @@ function Switch({profile,connectionId,storage}) {
     h(PopoverContent,{side:'top',style:{width:320,maxWidth:'94vw',padding:16,fontSize:13,lineHeight:1.5,maxHeight:'65vh',overflowY:'auto'}},
       h('strong',null,'Quota Switch · '+profile),
       !limits?.byId&&renderLimits(limits),
-      h('p',null,tr('Preferred order, not live usage','실사용 계정이 아닌 우선순위입니다')),
-      ...rows.map(row=>h('article',{key:row.id},h('button',{type:'button',disabled:working||saving||q.isFetching||!canPrefer(rows,row),onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},title(row)),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},!row.priority?'★':canPrefer(rows,row)?tr('Prefer','우선 사용'):tr('Ambiguous ID','ID 확인 필요'))),limits?.byId&&renderLimits(limits.byId[row.id],true))),
-      h('p',{role:'status'},q.isError?tr('Pool unavailable','계정 조회 불가'):working?tr('Busy · switching locked','작업 중 · 전환 잠김'):message),
-      h('button',{type:'button',disabled:q.isFetching||usage.isFetching||saving,onClick:refresh},tr('Refresh','새로고침')),options))
+      h('p',null,'★ marks the preferred login, not necessarily the active one.'),
+      ...rows.map(row=>h('article',{key:row.id},h('button',{type:'button',disabled:working||saving||q.isFetching||!canPrefer(rows,row),onClick:()=>change(row),style:{display:'flex',justifyContent:'space-between',width:'100%',padding:'9px 0',gap:10}},h('span',{style:{overflowWrap:'anywhere'}},title(row)),h('span',{style:{flexShrink:0,color:'var(--ui-accent)'}},!row.priority?'★':canPrefer(rows,row)?'Set preferred':'Ambiguous ID')),limits?.byId&&renderLimits(limits.byId[row.id],true))),
+      h('p',{role:'status'},q.isError?'Account list unavailable':working?'Switching paused while a task is running.':message),
+      h('button',{type:'button',disabled:q.isFetching||usage.isFetching||saving,onClick:refresh},'Refresh'),options))
 }
 function Chip({storage}){
   const owner=useValue(host.state.focusedSessionOwner)

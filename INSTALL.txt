@@ -1,0 +1,11 @@
+Quota Switch 0.4.1 | Windows Desktop beta
+
+Windows installation (Hermes Desktop 1.1.0)
+Extract the archive. Quit Hermes. Copy the included quota-switch folder into
+%LOCALAPPDATA%\hermes\desktop-plugins (or your custom HERMES_HOME\desktop-plugins).
+The final file must be desktop-plugins\quota-switch\plugin.js. Back up any prior version outside that directory.
+Restart Desktop, open a connected Codex chat and click GPT ▴. If needed use Ctrl+K → Reload desktop plugins.
+In the redesigned shell check System in Advanced mode. To uninstall, quit and remove only the quota-switch folder.
+Uninstalling does not undo priority changes. Use your own Hermes logins. Never share credential files.
+
+Quota Switch puts Codex usage windows and login priority in a single Hermes Desktop popover. Check remaining limits and local reset times, set a low-quota warning, and give accounts local nicknames. Choosing a preferred login changes the focused profile’s Codex priority order, not necessarily the login serving an active chat. On standard Hermes 1.1.0, usage appears separately because the login is not identified. Individual limits require a compatible --all-logins build. The plugin uses Hermes CLI requests, not raw tokens; Hermes may contact OpenAI and renew a login for a standard usage check. No telemetry or automatic switching. English interface.

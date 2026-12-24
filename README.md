@@ -1,12 +1,10 @@
-# Quota Switch · 0.4.0 development
+# Quota Switch · 0.4.1 beta
 
-A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. English/Korean follows the browser locale unless overridden. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
+A standalone Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. The interface uses English and displays reset times in your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
-## Settings / 설정
+## Settings
 
-Open GPT ▴ → Settings. Choose automatic, English or Korean UI, preferred name or compact status, and a visual warning at 10%, 20% (default), 30% or off. A warning indicates a low returned window, not necessarily the starred login. Local aliases save on blur or Enter, and clearing restores the original label. Settings use plugin-local Desktop storage keyed by connection and profile; aliases use entry IDs, never rename credentials and are not sent to the CLI. Do not put secrets in aliases.
-
-하단 GPT ▴ → 설정에서 언어, 상태바 표시, 잔여량 경고 기준과 별명을 바꿀 수 있습니다. 별명 입력 후 Enter를 누르면 이 기기에 저장됩니다. 별표는 우선순위이며 경고는 조회된 한도에만 해당합니다.
+Open GPT ▴ → Settings. Choose a preferred name or compact status, and set a visual warning at 10%, 20% (default), 30% or off. A warning indicates a low returned window, not necessarily the starred login. Local aliases save on blur or Enter, and clearing restores the original label. Settings use plugin-local Desktop storage keyed by connection and profile; aliases use entry IDs, never rename credentials and are not sent to the CLI. Do not put secrets in aliases.
 
 ## Codex limits
 
@@ -36,4 +34,4 @@ npm ci --prefix qa --ignore-scripts
 node qa/browser.cjs
 ```
 
-The test bundles the actual renderer in memory against React, Radix Popover and React Query. A synthetic host supplies test accounts only. Chrome and Edge each run at 320 and 1024 px. The suite checks opening, warnings, language, alias persistence across reopening, work lock, a simulated priority change and horizontal fit. It does not exercise Electron or change a real account. Duplicate display labels are numbered locally. Numeric-only target IDs are disabled until the CLI offers unambiguous selection.
+The test bundles the actual renderer in memory against React, Radix Popover and React Query. A synthetic host supplies test accounts only. Chrome and Edge each run at 320 and 1024 px. The suite checks opening, warnings, English labels across locales, alias persistence across reopening, work lock, a simulated priority change and horizontal fit. It does not exercise Electron or change a real account. Duplicate display labels are numbered locally. Numeric-only target IDs are disabled until the CLI offers unambiguous selection.

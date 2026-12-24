@@ -35,7 +35,7 @@ test('popover separates usage from logins; failure hides stale percentages',asyn
  const owner={profile:'test',connectionId:'local'};
  let failed=false;
  c.useQuery=opts=>{queries.push(opts);return opts.queryKey.includes('usage')?{data:c.quota(JSON.stringify(sample)),isError:failed}:{data:c.accounts(raw)}};
- const view=()=>JSON.stringify(c.Switch(owner));const ok=view();assert(ok.includes('35%')&&ok.includes('계정 미확인')&&ok.includes('Blue sky'));
+ const view=()=>JSON.stringify(c.Switch(owner));const ok=view();assert(ok.includes('35%')&&ok.includes('login not identified')&&ok.includes('Blue sky'));
  await queries.find(x=>x.queryKey.includes('usage')).queryFn();assert.deepEqual(calls,['--profile test usage --help','--profile test usage --provider openai-codex --json']);
  failed=true;const error=view();assert(!error.includes('35%')&&error.includes('Blue sky'));
 });
@@ -44,14 +44,14 @@ test('preferences isolate profile and connection, clean aliases and whitelist se
  const a=c.settings(storage,'a','default');a.save({aliases:{a00001:' Work ',other:'bad'},threshold:10,language:'en',format:'compact'});
  assert.equal(a.load().aliases.a00001,'Work');assert.equal(a.load().aliases.other,undefined);assert.equal(a.load().threshold,10);
  for(const other of [c.settings(storage,'b','default'),c.settings(storage,'a','other')])assert.equal(other.load().aliases.a00001,undefined);
- a.save({threshold:500,language:'zz'});assert.equal(a.load().threshold,20);assert.equal(a.load().language,'auto');
+ a.save({threshold:500,language:'zz'});assert.equal(a.load().threshold,20);assert.equal(a.load().language,undefined);
 });
 
-test('localized compact bar warns without connecting quota to the preferred login',()=>{
+test('English compact bar warns without connecting quota to the preferred login',()=>{
  const owner={profile:'test',connectionId:'local',storage:{get:()=>({aliases:{a00000:'Desk'},language:'en',threshold:20,format:'compact'})}};
  c.useQuery=opts=>opts.queryKey.includes('usage')?{data:{at:sample.fetched_at,windows:[{label:'Weekly',left:20}]}}:{data:c.accounts(raw)};
  const ui=c.Switch(owner),bar=JSON.stringify(ui.children[0]);assert(bar.includes('⚠')&&!bar.includes('Desk'));assert(JSON.stringify(ui).includes('Desk'));assert(JSON.stringify(ui).includes('Settings'));
- owner.storage.get=()=>({language:'ko',threshold:0});const normal=JSON.stringify(c.Switch(owner));assert(!normal.includes('⚠')&&normal.includes('설정'));
+ owner.storage.get=()=>({language:'ko',threshold:0});const normal=JSON.stringify(c.Switch(owner));assert(!normal.includes('⚠')&&normal.includes('Settings'));
 });
 test('ambiguous CLI targets are disabled, duplicate aliases keep distinct labels',()=>{
  const rows=c.accounts(raw.replace('a00001','123456'));
@@ -66,4 +66,8 @@ test('batch capability, reversed IDs, scoped windows and partial outage',async()
  const run=async a=>a.includes('--help')?'  --all-logins  List accounts':JSON.stringify({provider:'openai-codex',accounts:[good,other]});
  const result=await c.readLimits(run);assert.equal(result.byId.a00001.windows.length,1);assert.equal(result.byId.a00001.windows[0].left,35);assert.equal(result.byId.a00000,null);
  await assert.rejects(c.readLimits(async a=>a.includes('--help')?'--all-logins':JSON.stringify({provider:'openai-codex',accounts:[good,good]})));
+});
+test('English-only UI, including on systems with a different language',()=>{
+ const src=fs.readFileSync(file,'utf8');assert.doesNotMatch(src,/\p{Script=Hangul}|navigator\.language|prefs\.language/u);
+ assert.match(src,/toLocaleString\('en-US'/);
 });
