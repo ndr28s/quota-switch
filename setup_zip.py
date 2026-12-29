@@ -1,8 +1,8 @@
-"""Windows, Python 3.12+. Check or stage the verified 0.11.1 beta; no enable or restart."""
+"""Windows, Python 3.12+. Check or stage the verified 1.0.0 ZIP; no enable or restart."""
 import argparse,hashlib,io,os,re,shutil,subprocess,tempfile,zipfile
 from pathlib import Path
 
-SHA='12f2c065704f3d7fb1eb1c0c4f72a61856a1d8e980b79b63f9b316974a03c0da'
+SHA='cf1a7fe1c20bc17b6ea7a1320328a714563ce4506b5f8d9678cee300d98dfd87'
 FILES=('plugin.yaml','__init__.py','desktop/plugin.js')
 
 
@@ -16,7 +16,7 @@ def main():
     args=parser.parse_args()
     check(os.name=='nt' and hasattr(Path,'is_junction'),'Requires Windows and Python 3.12+')
     check(args.zip.stat().st_size<1000000,'Unexpected size')
-    raw=args.zip.read_bytes();check(hashlib.sha256(raw).hexdigest()==SHA,'Not the verified 0.11.1 ZIP')
+    raw=args.zip.read_bytes();check(hashlib.sha256(raw).hexdigest()==SHA,'Not the verified 1.0.0 ZIP')
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         check(z.testzip() is None and z.namelist()==['INSTALL.txt']+['quota-switch/'+f for f in FILES],'Wrong layout')
         files={f:z.read('quota-switch/'+f) for f in FILES}
@@ -38,7 +38,7 @@ def main():
     version=re.search(r'Hermes Agent v([0-9]+)[.]([0-9]+)[.]([0-9]+)',cli('--version'))
     check(version and tuple(map(int,version.groups()))>=(1,1,0),'Requires Hermes 1.1.0+')
     check(config.is_file() and Path(cli('config','path')).resolve()==config.resolve(),'Profile mismatch or no config')
-    vacant();print('Verified 0.11.1. Destination:',target)
+    vacant();print('Verified 1.0.0. Destination:',target)
     if not args.install:
         print('Check only. Quit Desktop and repeat with --install for a new installation.');return
     base.mkdir(exist_ok=True)

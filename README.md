@@ -1,10 +1,18 @@
-# Quota Switch · 0.11.1 beta
+# Quota Switch · 1.0.0
+
+Open **GPT** in the Hermes Desktop status bar to check Codex limits and choose which saved login Hermes should prefer.
+
+> **Standard Hermes 1.1.2 shows one unidentified login’s limits.** These are not combined limits and may not belong to the starred login. Comparing limits across logins requires an optional `--all-logins` build. Choosing a preferred login does not move an active chat.
+
+![Quota Switch settings with sample data](assets/settings.png)
 
 A Hermes Desktop status-bar popover for OpenAI Codex login priority. No sidebar or page. Auto uses Korean for Korean locales and English everywhere else. Choose English or Korean in Settings to override it. Reset times use your local time zone. A star marks priority zero, not the account serving a turn. The pool strategy is not modified.
 
 ## Install, upgrade or remove
 
-Optional Windows helper for **new default-profile installs only** (Python 3.12+, trusted Hermes CLI). Get `setup_zip.py` separately from the publisher. Run `python setup_zip.py Quota-Switch-0.11.1-Windows-Beta.zip` first. Verify the destination, quit Desktop, then repeat with `--install`. This checks a pinned ZIP digest and refuses existing packages or mirrors. It only copies files. Follow INSTALL.txt for enablement. Do not use for updates or custom Desktop homes. For an isolated QA run set `QS_BETA_ZIP` to the absolute ZIP path and `TMPDIR` to a writable scratch directory before `python qa/test_setup_zip.py`.
+Requires Hermes 1.1.0 or later on a trusted single-user gateway. For Windows, download `Quota-Switch-1.0.0-Windows.zip` from [Releases](https://github.com/ndr28s/quota-switch/releases/tag/v1.0.0), not GitHub’s source archive. Extract outside Hermes. Copy only the inner `quota-switch` directory to the profile’s `plugins` folder following [INSTALL.txt](INSTALL.txt). The final path must be `plugins/quota-switch/plugin.yaml`. This package includes the Desktop component; do not install a second copy.
+
+Optional Windows helper for **fresh default-profile installs only** (Python 3.12+, trusted Hermes CLI): use `setup_zip.py` from the same release. Run `python setup_zip.py Quota-Switch-1.0.0-Windows.zip` first. Verify the destination, quit Desktop, then repeat with `--install`. This checks the ZIP digest and refuses existing packages or mirrors. It only copies files. Follow INSTALL.txt for enablement. Do not use for updates or custom Desktop homes.
 
 Follow [INSTALL.txt](INSTALL.txt) on the gateway host. **Do not install over a personal build.** The backend and Desktop renderer can share the distribution ID even when customized. Check both locations against the old trusted package before changing either. Never merge folders. Back up verified releases outside discovery roots; restore the previous folder and enabled state to roll back. Desktop can share its renderer across profiles.
 
@@ -32,21 +40,22 @@ If `hermes usage --help` advertises the proposed `--all-logins` flag, the popove
 
 Otherwise the popover calls `hermes usage --provider openai-codex --json` through the focused profile route. Hermes resolves one login and may refresh its authorization. The plugin does not receive tokens. Weekly and Session limits are displayed separately from the priority list, with local reset times. The account is unidentified; these are neither combined limits nor necessarily priority zero. React Query requests a five-minute refresh while visible. Refresh retries both queries. A failed usage query hides stale percentages without hiding the account list.
 
-## Local verification (Hermes 1.1.0)
+## Local verification (Hermes 1.1.2)
 
 - `node --check desktop/plugin.js`
 - `node --test test.cjs` — fixtures only, no live writes
 - `hermes plugins validate . --require-sdk` and `hermes plugins manifest . --check` in an isolated home
-- `python qa/lifecycle.py` with Hermes CLI on PATH, Python 3.11+, Git history including `06334cd` and `TMPDIR` set to a writable scratch directory. The test creates a new temporary home, verifies `hermes config path` before installation, refuses existing package or renderer destinations, and exercises fresh install, 0.11.0 → 0.11.1 upgrade, rollback, disable, removal and reinstall. It checks CLI inventory and file bytes, not a release ZIP, Electron mirror sync or a running gateway.
-- `python qa/test_chat.py` in a Hermes SDK environment
+- `python qa/lifecycle.py` with Hermes CLI on PATH, Python 3.11+, Git history including `3e0c255` and `TMPDIR` set to a writable scratch directory. Tests fresh install, 0.11.1 → 1.0.0 upgrade, rollback, disable, removal and reinstall in a disposable home.
+- `python qa/test_setup_zip.py` with `QS_RELEASE_ZIP` set to the absolute release ZIP path and `TMPDIR` set as above (Windows, Python 3.12+).
+- `python qa/test_chat.py`, `python qa/test_switch_host.py` and `python qa/isolated_switch.py` in a Hermes SDK environment. The last test uses a disposable pool with synthetic labels and no tokens.
 
 ## Boundaries
 
 The focused connection/profile must resolve to exactly one matching route. Uses `cli.exec` with argv for `usage --provider openai-codex --json`, `auth list openai-codex` and, only on selection, `auth priority openai-codex <id> 0`. Checks pool order before and after the change. Checks the Desktop busy map, not remote jobs. No token reads, telemetry, or local credential files. Labels may be sensitive; do not post real screenshots or raw CLI output. Unsupported CLI layouts, numeric-only target IDs or ambiguous entries block switching. Read/check/write is not atomic.
 
-## Release gates
+## Privacy and permissions
 
-Test in a disposable Desktop profile first, including non-default routes, no connection, account changes, lock states and rollback. Resolve numeric target ambiguity and locale compatibility. Investigate a supported per-login quota API; never duplicate a provider-wide reading across accounts. Phone verification, live switching verification and publication remain out of scope for this build. No Marketplace submission yet.
+Hermes may contact OpenAI during usage checks. The plugin has no independent network client, telemetry, self-updater or background service. The gateway uses the public SDK for `/qsquota`. For `/qsswitch` it checks for the profile’s `config.yaml` and invokes the trusted Hermes CLI directly (no shell) for `config path`, `auth list` and, only on explicit confirmation, `auth priority`. Labels can appear in chat history. Use a private installation and avoid concurrent priority edits. Removing the plugin does not revert saved priority. Desktop notification delivery, real-account switching and phone clients are not covered by the automated tests.
 
 ## Browser compatibility tests
 

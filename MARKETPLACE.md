@@ -1,4 +1,6 @@
-# Quota Switch · 0.11.1 beta
+# Quota Switch · 1.0.0
+
+**Standard Hermes 1.1.2 reports limits for one unidentified login.** This is not a total or necessarily the starred login’s quota. Per-login limits require a compatible `--all-logins` build.
 
 Check Codex limits and choose a preferred login from the Hermes Desktop status bar.
 

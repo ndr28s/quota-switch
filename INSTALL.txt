@@ -1,4 +1,8 @@
-Quota Switch 0.11.1 | Windows beta | Hermes >=1.1.0 (tested CLI: 1.1.0)
+Quota Switch 1.0.0 | Windows | Hermes >=1.1.0
+
+Standard Hermes 1.1.2 shows limits for one unidentified login, not each login.
+Priority changes affect the saved profile order, not necessarily an active chat.
+Use only on a trusted single-user gateway. No separate Desktop ZIP is needed.
 
 Before installing, updating or removing
 
@@ -36,7 +40,7 @@ Install the unified package
    Check that it contains plugin.yaml, __init__.py and desktop\plugin.js directly.
    Do not copy INSTALL.txt or install a second copy in desktop-plugins.
 2. For a new install run hermes plugins enable quota-switch. For an upgrade keep
-   the previous state. Run hermes plugins show quota-switch; expect v0.11.1,
+   the previous state. Run hermes plugins show quota-switch; expect v1.0.0,
    Source: user and the intended status. Stop and roll back on a mismatch.
 3. Restart the gateway only when idle. Reopen Desktop and check Hermes Market >
    Plugins > Installed. Opt in to Quota Switch if desired. Look for one GPT chip
